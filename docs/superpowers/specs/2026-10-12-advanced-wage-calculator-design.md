@@ -189,13 +189,13 @@ Import validates the whole envelope with zod and shows every failing path. A val
 
 ### 4.1 Pay period and weeks
 
-Weekday mode: the pay period is the calendar month. Weeks are seven-day spans starting on `startWeekday`, identified by their first date. A week that straddles a month boundary belongs to the month given by `monthAttribution`: the month of its first day, its last day, or the month holding four or more of its days.
+Weekday mode: weeks are seven-day spans starting on `startWeekday`, identified by their first date. A week that straddles a month boundary belongs to the month given by `monthAttribution`: the month of its first day, its last day, or the month holding four or more of its days. The pay period is the span of the weeks the month owns, so every date belongs to exactly one week and every week to exactly one month; October 2026 with Monday weeks and `weekEnd` runs from 28 September to 25 October.
 
 Date mode: the pay period runs from `startDayOfMonth` of the month to the day before `startDayOfMonth` of the next month. Blocks are consecutive seven-day spans from the period start. A final block shorter than seven days is its own week when `remainder` is `separate`, or joins the previous block when `merge`. Every block belongs to the period it starts in, so nothing straddles.
 
 ### 4.2 Day type for a date and a worker
 
-Override in `calendar.overrides`, else `weekend` if the weekday is in `weekendWeekdays`, else `weekday`. When no override exists and the weekday equals the worker's `restWeekday`, the type is `restday` for that worker. An override therefore beats `restday`, which keeps a public holiday falling on a rest day from being paid twice.
+In order: the override in `calendar.overrides`; else `restday` when the weekday equals the worker's `restWeekday`; else `weekend` when the weekday is in `weekendWeekdays`; else `weekday`. An override beats `restday`, which keeps a public holiday falling on a rest day from being paid twice, and `restday` beats `weekend` because it is the more specific fact about that worker.
 
 ### 4.3 Segments
 
@@ -301,7 +301,7 @@ Rules 5 and 6 carry the 15-hour condition because workers under 15 contracted ho
 
 **설정** (`/app/settings`). A list of configurations: built-ins first, then the owner's, each with name, rule count, and an "사용 중" badge on the active one. Actions per row: 사용, 복제, 내보내기, 삭제 (hidden for built-ins), 열기 (built-ins open read-only). Above the list: 가져오기 (file picker, validation errors listed inline) and 새 설정. On first visit with no active config, a dialog asks "상시근로자 5인 이상입니까?" and activates the matching built-in.
 
-**설정 편집** (`/app/settings/:configId`). The main configuration page: name and description, minimum wage, the week definition form (mode, start weekday or start day of month, remainder, month attribution, hour warning), the rule list, and a calendar summary with a link to the full calendar. The rule list shows each rule as a row with category chip, name, a one-line summary of its conditions and effect, and 편집, 제거, and drag handles for order. "규칙 추가" opens a picker with two tabs, 내 규칙 (library) and 기본 규칙 (every rule from the built-in configs), and copies the chosen rule into the config. "새 규칙 만들기" opens the builder with this config as the save target. Saving writes the whole config.
+**설정 편집** (`/app/settings/:configId`). The main configuration page: name and description, minimum wage, the week definition form (mode, start weekday or start day of month, remainder, month attribution, hour warning), the rule list, and a calendar summary with a link to the full calendar. The rule list shows each rule as a row with category chip, name, a one-line summary of its conditions and effect, and 편집, 제거, and up/down controls for order. "규칙 추가" opens a picker with two tabs, 내 규칙 (library) and 기본 규칙 (every rule from the built-in configs), and copies the chosen rule into the config. "새 규칙 만들기" opens the builder with this config as the save target. Saving writes the whole config.
 
 **규칙 만들기** (`/app/rules/new`, `/app/rules/:ruleId`, and `/app/settings/:configId/rules/:index`). One screen. Top: category tabs BASE, OVERTIME, NIGHT, HOLIDAY, WEEKLY_REST, PAID_HOLIDAY, and the name. Left column, by category:
 
