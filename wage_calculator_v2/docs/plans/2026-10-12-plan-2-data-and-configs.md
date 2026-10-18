@@ -1,4 +1,4 @@
-# Advanced Wage Calculator, Plan 2 of 3: Data Layer, Auth, Shell, Workers, Configurations
+# Wage Calculator V2, Plan 2 of 3: Data Layer, Auth, Shell, Workers, Configurations
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Firebase 10 (Auth, Realtime Database), TanStack Query 5, react-router-dom 6, shadcn components copied from `wage_calculator`, sonner toasts, Vitest for `normalize` and `describeRule`.
 
-Prerequisite: Plan 1 complete, all engine tests green. Branch `feature/advanced-wage-calculator`. Commands run from `advanced_wage_calculator/`.
+Prerequisite: Plan 1 complete, all engine tests green. Branch `feature/wage-calculator-v2`. Commands run from `wage_calculator_v2/`.
 
 ---
 
@@ -36,18 +36,18 @@ Prerequisite: Plan 1 complete, all engine tests green. Branch `feature/advanced-
 ### Task 1: Copy the UI kit
 
 **Files:**
-- Create: `advanced_wage_calculator/src/components/ui/{button,input,label,card,dialog,select,switch,checkbox,tabs,separator,badge,table,radio-group,dropdown-menu,popover,tooltip,textarea}.tsx`
+- Create: `wage_calculator_v2/src/components/ui/{button,input,label,card,dialog,select,switch,checkbox,tabs,separator,badge,table,radio-group,dropdown-menu,popover,tooltip,textarea}.tsx`
 
 - [ ] **Step 1: Copy and rewrite the import path**
 
 From the repository root, in Git Bash:
 
 ```bash
-mkdir -p advanced_wage_calculator/src/components/ui
+mkdir -p wage_calculator_v2/src/components/ui
 for f in button input label card dialog select switch checkbox tabs separator badge table radio-group dropdown-menu popover tooltip textarea; do
-  sed 's#from "src/lib/utils"#from "@/lib/utils"#' "wage_calculator/src/component/ui/$f.tsx" > "advanced_wage_calculator/src/components/ui/$f.tsx"
+  sed 's#from "src/lib/utils"#from "@/lib/utils"#' "wage_calculator/src/component/ui/$f.tsx" > "wage_calculator_v2/src/components/ui/$f.tsx"
 done
-grep -l 'src/lib/utils' advanced_wage_calculator/src/components/ui/*.tsx || echo "imports rewritten"
+grep -l 'src/lib/utils' wage_calculator_v2/src/components/ui/*.tsx || echo "imports rewritten"
 ```
 
 Expected: prints `imports rewritten`.
@@ -60,8 +60,8 @@ Expected: clean. If a component imports a Radix package that is not in `package.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/components/ui
-git commit -m "feat(advanced): copy shadcn UI kit
+git add wage_calculator_v2/src/components/ui
+git commit -m "feat(v2): copy shadcn UI kit
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -71,13 +71,13 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 2: Firebase handles, paths, small libs
 
 **Files:**
-- Create: `advanced_wage_calculator/src/data/firebase.ts`
-- Create: `advanced_wage_calculator/src/data/config.example.ts`
-- Create: `advanced_wage_calculator/src/data/config.ts` (copied, git-ignored)
-- Create: `advanced_wage_calculator/src/data/paths.ts`
-- Create: `advanced_wage_calculator/src/lib/ids.ts`
-- Create: `advanced_wage_calculator/src/lib/format.ts`
-- Create: `advanced_wage_calculator/src/lib/download.ts`
+- Create: `wage_calculator_v2/src/data/firebase.ts`
+- Create: `wage_calculator_v2/src/data/config.example.ts`
+- Create: `wage_calculator_v2/src/data/config.ts` (copied, git-ignored)
+- Create: `wage_calculator_v2/src/data/paths.ts`
+- Create: `wage_calculator_v2/src/lib/ids.ts`
+- Create: `wage_calculator_v2/src/lib/format.ts`
+- Create: `wage_calculator_v2/src/lib/download.ts`
 
 - [ ] **Step 1: Write config.example.ts and copy the real config**
 
@@ -97,9 +97,9 @@ export const firebaseConfig = {
 };
 ```
 
-Run from the repository root: `cp wage_calculator/src/database/config/config.ts advanced_wage_calculator/src/data/config.ts`
-Then: `git -C advanced_wage_calculator status --short src/data/config.ts`
-Expected: no output (the file is ignored by `advanced_wage_calculator/.gitignore`).
+Run from the repository root: `cp wage_calculator/src/database/config/config.ts wage_calculator_v2/src/data/config.ts`
+Then: `git -C wage_calculator_v2 status --short src/data/config.ts`
+Expected: no output (the file is ignored by `wage_calculator_v2/.gitignore`).
 
 - [ ] **Step 2: Write firebase.ts**
 
@@ -128,15 +128,15 @@ export function logout() {
 
 ```ts
 export const paths = {
-  settings: (uid: string) => `advanced/${uid}/settings`,
-  configs: (uid: string) => `advanced/${uid}/configs`,
-  config: (uid: string, id: string) => `advanced/${uid}/configs/${id}`,
-  rules: (uid: string) => `advanced/${uid}/rules`,
-  rule: (uid: string, id: string) => `advanced/${uid}/rules/${id}`,
-  workers: (uid: string) => `advanced/${uid}/workers`,
-  worker: (uid: string, id: string) => `advanced/${uid}/workers/${id}`,
-  shiftsMonth: (uid: string, ym: string) => `advanced/${uid}/shifts/${ym}`,
-  shift: (uid: string, ym: string, id: string) => `advanced/${uid}/shifts/${ym}/${id}`,
+  settings: (uid: string) => `v2/${uid}/settings`,
+  configs: (uid: string) => `v2/${uid}/configs`,
+  config: (uid: string, id: string) => `v2/${uid}/configs/${id}`,
+  rules: (uid: string) => `v2/${uid}/rules`,
+  rule: (uid: string, id: string) => `v2/${uid}/rules/${id}`,
+  workers: (uid: string) => `v2/${uid}/workers`,
+  worker: (uid: string, id: string) => `v2/${uid}/workers/${id}`,
+  shiftsMonth: (uid: string, ym: string) => `v2/${uid}/shifts/${ym}`,
+  shift: (uid: string, ym: string, id: string) => `v2/${uid}/shifts/${ym}/${id}`,
 };
 
 /** "2026-10-07" -> "2026-10" */
@@ -200,8 +200,8 @@ Run: `npm run typecheck`
 Expected: clean.
 
 ```bash
-git add advanced_wage_calculator/src/data/firebase.ts advanced_wage_calculator/src/data/config.example.ts advanced_wage_calculator/src/data/paths.ts advanced_wage_calculator/src/lib
-git commit -m "feat(advanced): Firebase handles, paths and small helpers
+git add wage_calculator_v2/src/data/firebase.ts wage_calculator_v2/src/data/config.example.ts wage_calculator_v2/src/data/paths.ts wage_calculator_v2/src/lib
+git commit -m "feat(v2): Firebase handles, paths and small helpers
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -211,8 +211,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 3: Normalization of database reads
 
 **Files:**
-- Create: `advanced_wage_calculator/src/data/normalize.ts`
-- Test: `advanced_wage_calculator/src/data/__tests__/normalize.test.ts`
+- Create: `wage_calculator_v2/src/data/normalize.ts`
+- Test: `wage_calculator_v2/src/data/__tests__/normalize.test.ts`
 
 Firebase Realtime Database drops empty arrays, empty objects and `null` fields on write, and turns integer-keyed objects into arrays when more than half the keys are present. Everything read back goes through these functions.
 
@@ -342,7 +342,7 @@ Expected: PASS (4 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/data
+git add wage_calculator_v2/src/data
 git commit -m "feat(data): normalize Firebase reads
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -353,8 +353,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 4: Repository and hooks
 
 **Files:**
-- Create: `advanced_wage_calculator/src/data/repo.ts`
-- Create: `advanced_wage_calculator/src/data/hooks.ts`
+- Create: `wage_calculator_v2/src/data/repo.ts`
+- Create: `wage_calculator_v2/src/data/hooks.ts`
 
 - [ ] **Step 1: Write repo.ts**
 
@@ -569,7 +569,7 @@ Run: `npm run typecheck`
 Expected: clean.
 
 ```bash
-git add advanced_wage_calculator/src/data
+git add wage_calculator_v2/src/data
 git commit -m "feat(data): repository and React Query hooks
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -580,11 +580,11 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 5: Auth pages, shell and routes
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/auth/LoginPage.tsx`
-- Create: `advanced_wage_calculator/src/features/auth/AuthRoute.tsx`
-- Create: `advanced_wage_calculator/src/components/AppShell.tsx`
-- Create: `advanced_wage_calculator/src/features/placeholders.tsx`
-- Modify: `advanced_wage_calculator/src/App.tsx`
+- Create: `wage_calculator_v2/src/features/auth/LoginPage.tsx`
+- Create: `wage_calculator_v2/src/features/auth/AuthRoute.tsx`
+- Create: `wage_calculator_v2/src/components/AppShell.tsx`
+- Create: `wage_calculator_v2/src/features/placeholders.tsx`
+- Modify: `wage_calculator_v2/src/App.tsx`
 
 - [ ] **Step 1: Write LoginPage.tsx**
 
@@ -615,7 +615,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-[#dad7cd]">
-      <h1 className="text-3xl font-semibold">급여 계산기 (고급)</h1>
+      <h1 className="text-3xl font-semibold">급여 계산기 V2</h1>
       <p className="text-muted-foreground">Google 계정으로 로그인해 설정과 근무표를 저장합니다.</p>
       <Button size="lg" onClick={signIn} disabled={loading}>Google로 로그인</Button>
     </div>
@@ -661,7 +661,7 @@ export default function AppShell() {
     <div className="flex flex-col min-h-screen bg-[#dad7cd]">
       <header className="sticky top-0 z-50 bg-green-700 text-white shadow-md">
         <div className="flex items-center justify-between px-4 h-14">
-          <span className="text-lg font-semibold tracking-tight">급여 계산기 (고급)</span>
+          <span className="text-lg font-semibold tracking-tight">급여 계산기 V2</span>
           <div className="flex items-center gap-3">
             <span className="text-sm opacity-90">{user?.displayName ?? user?.email}</span>
             <Button variant="ghost" className="text-white hover:text-white hover:bg-green-600" onClick={() => logout().then(() => (window.location.href = "/"))}>
@@ -777,8 +777,8 @@ Expected: redirect to `/app/settings` showing "설정".
 - [ ] **Step 7: Commit**
 
 ```bash
-git add advanced_wage_calculator/src
-git commit -m "feat(advanced): auth, app shell and routes
+git add wage_calculator_v2/src
+git commit -m "feat(v2): auth, app shell and routes
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -788,8 +788,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 6: describeRule
 
 **Files:**
-- Create: `advanced_wage_calculator/src/lib/describeRule.ts`
-- Test: `advanced_wage_calculator/src/lib/__tests__/describeRule.test.ts`
+- Create: `wage_calculator_v2/src/lib/describeRule.ts`
+- Test: `wage_calculator_v2/src/lib/__tests__/describeRule.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -910,8 +910,8 @@ Expected: PASS (3 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/lib
-git commit -m "feat(advanced): one-line rule descriptions
+git add wage_calculator_v2/src/lib
+git commit -m "feat(v2): one-line rule descriptions
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -921,8 +921,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 7: Workers page
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/workers/WorkerDialog.tsx`
-- Replace: `advanced_wage_calculator/src/features/workers/WorkersPage.tsx`
+- Create: `wage_calculator_v2/src/features/workers/WorkerDialog.tsx`
+- Replace: `wage_calculator_v2/src/features/workers/WorkersPage.tsx`
 
 - [ ] **Step 1: Write WorkerDialog.tsx**
 
@@ -1170,8 +1170,8 @@ Run: `npm run dev`. Sign in, open 직원, add a worker with a Mon/Wed/Fri 10:00�
 - [ ] **Step 4: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/features/workers
-git commit -m "feat(advanced): workers page with contract editor
+git add wage_calculator_v2/src/features/workers
+git commit -m "feat(v2): workers page with contract editor
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -1181,9 +1181,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 8: Configuration list, onboarding, import and export
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/configs/ImportExport.ts`
-- Create: `advanced_wage_calculator/src/features/configs/OnboardingDialog.tsx`
-- Replace: `advanced_wage_calculator/src/features/configs/ConfigListPage.tsx`
+- Create: `wage_calculator_v2/src/features/configs/ImportExport.ts`
+- Create: `wage_calculator_v2/src/features/configs/OnboardingDialog.tsx`
+- Replace: `wage_calculator_v2/src/features/configs/ConfigListPage.tsx`
 
 - [ ] **Step 1: Write ImportExport.ts**
 
@@ -1365,13 +1365,13 @@ export default function ConfigListPage() {
 
 - [ ] **Step 4: Verify in the browser**
 
-Run: `npm run dev`. On first visit the onboarding dialog appears; pick "네, 5인 이상" and confirm 공식 규정 (5인 이상) shows "사용 중". Click 내보내기 on it and confirm a `.config.json` downloads. Click 가져오기 and pick `advanced_wage_calculator/presets/legacy-calculator.config.json`: "기존 계산기" appears in the list. Import the same file again: the second copy is named "기존 계산기 (2)". Edit a downloaded file to break a `kind` value and import it: the red error card lists the path. Stop the server.
+Run: `npm run dev`. On first visit the onboarding dialog appears; pick "네, 5인 이상" and confirm 공식 규정 (5인 이상) shows "사용 중". Click 내보내기 on it and confirm a `.config.json` downloads. Click 가져오기 and pick `wage_calculator_v2/presets/legacy-calculator.config.json`: "기존 계산기" appears in the list. Import the same file again: the second copy is named "기존 계산기 (2)". Edit a downloaded file to break a `kind` value and import it: the red error card lists the path. Stop the server.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/features/configs
-git commit -m "feat(advanced): configuration list with onboarding, import and export
+git add wage_calculator_v2/src/features/configs
+git commit -m "feat(v2): configuration list with onboarding, import and export
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -1381,10 +1381,10 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 9: Configuration editor
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/configs/WeekDefinitionForm.tsx`
-- Create: `advanced_wage_calculator/src/features/configs/RuleList.tsx`
-- Create: `advanced_wage_calculator/src/features/configs/RulePicker.tsx`
-- Replace: `advanced_wage_calculator/src/features/configs/ConfigEditorPage.tsx`
+- Create: `wage_calculator_v2/src/features/configs/WeekDefinitionForm.tsx`
+- Create: `wage_calculator_v2/src/features/configs/RuleList.tsx`
+- Create: `wage_calculator_v2/src/features/configs/RulePicker.tsx`
+- Replace: `wage_calculator_v2/src/features/configs/ConfigEditorPage.tsx`
 
 - [ ] **Step 1: Write WeekDefinitionForm.tsx**
 
@@ -1729,8 +1729,8 @@ Run: `npm run typecheck && npx vitest run`
 Expected: clean, all tests pass.
 
 ```bash
-git add advanced_wage_calculator/src/features/configs
-git commit -m "feat(advanced): configuration editor with week definition and rule picker
+git add wage_calculator_v2/src/features/configs
+git commit -m "feat(v2): configuration editor with week definition and rule picker
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```

@@ -1,14 +1,14 @@
-# Advanced Wage Calculator, Plan 1 of 3: Scaffold, Engine, Presets, Schema
+# Wage Calculator V2, Plan 1 of 3: Scaffold, Engine, Presets, Schema
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Stand up `advanced_wage_calculator/` as a Vite + React + TypeScript app and implement the pure pay engine, the two built-in official configurations, the legacy preset file, the 2026 holiday file, and the import/export schema, all covered by Vitest.
+**Goal:** Stand up `wage_calculator_v2/` as a Vite + React + TypeScript app and implement the pure pay engine, the two built-in official configurations, the legacy preset file, the 2026 holiday file, and the import/export schema, all covered by Vitest.
 
 **Architecture:** `src/engine/` is framework-free TypeScript. `calculateMonth()` turns a Config, Workers and Shifts into pay lines by computing the pay period, slicing shifts into tagged segments, resolving segment rules (highest multiplier wins, add-ons stack), then adding weekly-rest and paid-holiday lines. Presets are plain Config objects; the schema is zod and validates the export envelope.
 
 **Tech Stack:** Vite 5, React 18, TypeScript 5, Tailwind 3, Vitest 2, date-fns 3, zod 3. Node 24, npm 10 (yarn is not installed on this machine).
 
-Spec: `docs/superpowers/specs/2026-10-12-advanced-wage-calculator-design.md`. Work on branch `feature/advanced-wage-calculator`. All paths below are relative to the repository root `D:\web-project\korean-wage-calculator` unless stated. Run commands from `advanced_wage_calculator/`.
+Spec: `wage_calculator_v2/docs/specs/2026-10-12-design.md`. Work on branch `feature/wage-calculator-v2`. All paths below are relative to the repository root `D:\web-project\korean-wage-calculator` unless stated. Run commands from `wage_calculator_v2/`.
 
 ---
 
@@ -16,7 +16,7 @@ Spec: `docs/superpowers/specs/2026-10-12-advanced-wage-calculator-design.md`. Wo
 
 | File | Responsibility |
 |---|---|
-| `advanced_wage_calculator/package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `tailwind.config.js`, `postcss.config.js`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/style.css` | Scaffold. App renders a placeholder until Plan 2. |
+| `wage_calculator_v2/package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `tailwind.config.js`, `postcss.config.js`, `.gitignore`, `src/main.tsx`, `src/App.tsx`, `src/style.css` | Scaffold. App renders a placeholder until Plan 2. |
 | `src/engine/types.ts` | Every domain type. No logic. |
 | `src/engine/time.ts` | `HH:mm` to minutes and back. |
 | `src/engine/week.ts` | Pay period and weeks from a `WeekDefinition`. |
@@ -37,23 +37,23 @@ Spec: `docs/superpowers/specs/2026-10-12-advanced-wage-calculator-design.md`. Wo
 ### Task 1: Scaffold the Vite app
 
 **Files:**
-- Create: `advanced_wage_calculator/package.json`
-- Create: `advanced_wage_calculator/vite.config.ts`
-- Create: `advanced_wage_calculator/tsconfig.json`
-- Create: `advanced_wage_calculator/index.html`
-- Create: `advanced_wage_calculator/tailwind.config.js`
-- Create: `advanced_wage_calculator/postcss.config.js`
-- Create: `advanced_wage_calculator/.gitignore`
-- Create: `advanced_wage_calculator/src/main.tsx`
-- Create: `advanced_wage_calculator/src/App.tsx`
-- Create: `advanced_wage_calculator/src/style.css`
-- Create: `advanced_wage_calculator/src/lib/utils.ts`
+- Create: `wage_calculator_v2/package.json`
+- Create: `wage_calculator_v2/vite.config.ts`
+- Create: `wage_calculator_v2/tsconfig.json`
+- Create: `wage_calculator_v2/index.html`
+- Create: `wage_calculator_v2/tailwind.config.js`
+- Create: `wage_calculator_v2/postcss.config.js`
+- Create: `wage_calculator_v2/.gitignore`
+- Create: `wage_calculator_v2/src/main.tsx`
+- Create: `wage_calculator_v2/src/App.tsx`
+- Create: `wage_calculator_v2/src/style.css`
+- Create: `wage_calculator_v2/src/lib/utils.ts`
 
 - [ ] **Step 1: Create package.json**
 
 ```json
 {
-  "name": "advanced-wage-calculator",
+  "name": "wage-calculator-v2",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -167,7 +167,7 @@ export default defineConfig({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>급여 계산기 (고급)</title>
+    <title>급여 계산기 V2</title>
   </head>
   <body>
     <div id="root"></div>
@@ -195,7 +195,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 ```tsx
 export default function App() {
-  return <div className="p-6 text-lg">급여 계산기 (고급) — 준비 중</div>;
+  return <div className="p-6 text-lg">급여 계산기 V2 — 준비 중</div>;
 }
 ```
 
@@ -268,14 +268,14 @@ src/data/config.ts
 
 - [ ] **Step 6: Install and verify**
 
-Run: `cd advanced_wage_calculator && npm install && npm run typecheck && npx vitest run`
+Run: `cd wage_calculator_v2 && npm install && npm run typecheck && npx vitest run`
 Expected: install succeeds, typecheck prints nothing, vitest reports "No test files found" and exits 0 (or exit 1 with that message on some versions; either is fine at this step).
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add advanced_wage_calculator
-git commit -m "feat(advanced): scaffold Vite + React + TypeScript app
+git add wage_calculator_v2
+git commit -m "feat(v2): scaffold Vite + React + TypeScript app
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -285,9 +285,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 2: Engine types and time helpers
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/types.ts`
-- Create: `advanced_wage_calculator/src/engine/time.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/time.test.ts`
+- Create: `wage_calculator_v2/src/engine/types.ts`
+- Create: `wage_calculator_v2/src/engine/time.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/time.test.ts`
 
 - [ ] **Step 1: Write types.ts**
 
@@ -521,7 +521,7 @@ Expected: PASS (2 tests).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): domain types and time helpers
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -532,8 +532,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 3: Pay period and weeks
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/week.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/week.test.ts`
+- Create: `wage_calculator_v2/src/engine/week.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/week.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -728,7 +728,7 @@ Expected: PASS (10 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): pay period and week computation
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -739,10 +739,10 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 4: Day types and worker context
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/dayTypes.ts`
-- Create: `advanced_wage_calculator/src/engine/contract.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/dayTypes.test.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/contract.test.ts`
+- Create: `wage_calculator_v2/src/engine/dayTypes.ts`
+- Create: `wage_calculator_v2/src/engine/contract.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/dayTypes.test.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/contract.test.ts`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -897,7 +897,7 @@ Expected: PASS (7 tests).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): day types and worker contract context
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -908,8 +908,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 5: Segments
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/segments.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/segments.test.ts`
+- Create: `wage_calculator_v2/src/engine/segments.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/segments.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1244,7 +1244,7 @@ Expected: PASS (8 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): slice shifts into tagged segments
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -1255,8 +1255,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 6: Condition matching and segment resolution
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/resolve.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/resolve.test.ts`
+- Create: `wage_calculator_v2/src/engine/resolve.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/resolve.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1458,7 +1458,7 @@ Expected: PASS (11 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): condition matching and segment rule resolution
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -1469,8 +1469,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 7: Weekly rest
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/weeklyRest.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/weeklyRest.test.ts`
+- Create: `wage_calculator_v2/src/engine/weeklyRest.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/weeklyRest.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1625,7 +1625,7 @@ Expected: PASS (5 tests). If the `3.3` comparison fails on floating point, chang
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): weekly rest pay
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -1636,8 +1636,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 8: Paid holidays
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/paidHoliday.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/paidHoliday.test.ts`
+- Create: `wage_calculator_v2/src/engine/paidHoliday.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/paidHoliday.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1760,7 +1760,7 @@ Expected: PASS (5 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): paid holiday lines
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -1771,12 +1771,12 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 9: Built-in presets and shipped files
 
 **Files:**
-- Create: `advanced_wage_calculator/presets/holidays/2026.json`
-- Create: `advanced_wage_calculator/presets/legacy-calculator.config.json`
-- Create: `advanced_wage_calculator/src/engine/presets/official5Plus.ts`
-- Create: `advanced_wage_calculator/src/engine/presets/officialUnder5.ts`
-- Create: `advanced_wage_calculator/src/engine/presets/index.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/presets.test.ts`
+- Create: `wage_calculator_v2/presets/holidays/2026.json`
+- Create: `wage_calculator_v2/presets/legacy-calculator.config.json`
+- Create: `wage_calculator_v2/src/engine/presets/official5Plus.ts`
+- Create: `wage_calculator_v2/src/engine/presets/officialUnder5.ts`
+- Create: `wage_calculator_v2/src/engine/presets/index.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/presets.test.ts`
 
 - [ ] **Step 1: Create presets/holidays/2026.json**
 
@@ -1814,7 +1814,7 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 
 ```json
 {
-  "format": "advanced-wage-calculator/config",
+  "format": "wage-calculator-v2/config",
   "schemaVersion": 1,
   "exportedAt": "2026-10-12T00:00:00.000Z",
   "config": {
@@ -2076,7 +2076,7 @@ Expected: PASS (3 tests), typecheck clean.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add advanced_wage_calculator/presets advanced_wage_calculator/src/engine
+git add wage_calculator_v2/presets wage_calculator_v2/src/engine
 git commit -m "feat(engine): built-in official configs, legacy preset and 2026 holidays
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -2087,9 +2087,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 10: calculateMonth and the scenario tests
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/calculate.ts`
-- Create: `advanced_wage_calculator/src/engine/index.ts`
-- Test: `advanced_wage_calculator/src/engine/__tests__/scenarios.test.ts`
+- Create: `wage_calculator_v2/src/engine/calculate.ts`
+- Create: `wage_calculator_v2/src/engine/index.ts`
+- Test: `wage_calculator_v2/src/engine/__tests__/scenarios.test.ts`
 
 - [ ] **Step 1: Write the failing scenario test**
 
@@ -2382,7 +2382,7 @@ Expected: all test files pass, typecheck clean.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): calculateMonth with rulebook scenario tests
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
@@ -2393,9 +2393,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 11: Schema, import and export
 
 **Files:**
-- Create: `advanced_wage_calculator/src/engine/schema.ts`
-- Modify: `advanced_wage_calculator/src/engine/index.ts` (add `export * from "./schema";`)
-- Test: `advanced_wage_calculator/src/engine/__tests__/schema.test.ts`
+- Create: `wage_calculator_v2/src/engine/schema.ts`
+- Modify: `wage_calculator_v2/src/engine/index.ts` (add `export * from "./schema";`)
+- Test: `wage_calculator_v2/src/engine/__tests__/schema.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -2414,7 +2414,7 @@ describe("schema", () => {
   it("round-trips a built-in config through export and import", () => {
     const text = serializeConfig(OFFICIAL_5PLUS);
     const parsed = JSON.parse(text);
-    expect(parsed.format).toBe("advanced-wage-calculator/config");
+    expect(parsed.format).toBe("wage-calculator-v2/config");
     const result = parseConfigFile(text);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -2559,7 +2559,7 @@ export const configSchema = z.object({
   rules: z.array(ruleSchema),
 });
 
-export const CONFIG_FORMAT = "advanced-wage-calculator/config";
+export const CONFIG_FORMAT = "wage-calculator-v2/config";
 
 export const envelopeSchema = z.object({
   format: z.literal(CONFIG_FORMAT),
@@ -2604,7 +2604,7 @@ Expected: all pass, typecheck clean. If the bad-file test's path regex fails, pr
 - [ ] **Step 6: Commit**
 
 ```bash
-git add advanced_wage_calculator/src/engine
+git add wage_calculator_v2/src/engine
 git commit -m "feat(engine): zod schema with import and export helpers
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"

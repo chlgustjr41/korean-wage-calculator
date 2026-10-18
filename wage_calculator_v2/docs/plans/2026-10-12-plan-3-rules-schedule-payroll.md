@@ -1,4 +1,4 @@
-# Advanced Wage Calculator, Plan 3 of 3: Rule Builder, Calendar, Schedule, Payroll
+# Wage Calculator V2, Plan 3 of 3: Rule Builder, Calendar, Schedule, Payroll
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** as Plans 1 and 2, plus `write-excel-file` for the export.
 
-Prerequisite: Plans 1 and 2 complete. Branch `feature/advanced-wage-calculator`. Commands run from `advanced_wage_calculator/`.
+Prerequisite: Plans 1 and 2 complete. Branch `feature/wage-calculator-v2`. Commands run from `wage_calculator_v2/`.
 
 ---
 
@@ -32,10 +32,10 @@ Prerequisite: Plans 1 and 2 complete. Branch `feature/advanced-wage-calculator`.
 ### Task 1: Day-type colors, holiday files, and the calendar component
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/calendar/dayTypeColors.ts`
-- Create: `advanced_wage_calculator/src/features/calendar/holidayFile.ts`
-- Create: `advanced_wage_calculator/src/features/calendar/DayTypeCalendar.tsx`
-- Test: `advanced_wage_calculator/src/features/calendar/__tests__/holidayFile.test.ts`
+- Create: `wage_calculator_v2/src/features/calendar/dayTypeColors.ts`
+- Create: `wage_calculator_v2/src/features/calendar/holidayFile.ts`
+- Create: `wage_calculator_v2/src/features/calendar/DayTypeCalendar.tsx`
+- Test: `wage_calculator_v2/src/features/calendar/__tests__/holidayFile.test.ts`
 
 - [ ] **Step 1: Write the failing holidayFile test**
 
@@ -266,8 +266,8 @@ Run: `npx vitest run src/features/calendar && npm run typecheck`
 Expected: PASS (2 tests), clean.
 
 ```bash
-git add advanced_wage_calculator/src/features/calendar
-git commit -m "feat(advanced): day-type calendar with holiday loading
+git add wage_calculator_v2/src/features/calendar
+git commit -m "feat(v2): day-type calendar with holiday loading
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -277,9 +277,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 2: Rule defaults and preview input
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/rules/defaults.ts`
-- Create: `advanced_wage_calculator/src/features/rules/preview.ts`
-- Test: `advanced_wage_calculator/src/features/rules/__tests__/preview.test.ts`
+- Create: `wage_calculator_v2/src/features/rules/defaults.ts`
+- Create: `wage_calculator_v2/src/features/rules/preview.ts`
+- Test: `wage_calculator_v2/src/features/rules/__tests__/preview.test.ts`
 
 - [ ] **Step 1: Write defaults.ts**
 
@@ -463,8 +463,8 @@ Run: `npx vitest run src/features/rules && npm run typecheck`
 Expected: PASS (3 tests), clean.
 
 ```bash
-git add advanced_wage_calculator/src/features/rules
-git commit -m "feat(advanced): rule defaults and preview input builder
+git add wage_calculator_v2/src/features/rules
+git commit -m "feat(v2): rule defaults and preview input builder
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -474,11 +474,11 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 3: Rule builder forms
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/rules/ConditionEditor.tsx`
-- Create: `advanced_wage_calculator/src/features/rules/EffectEditor.tsx`
-- Create: `advanced_wage_calculator/src/features/rules/WeeklyRestForm.tsx`
-- Create: `advanced_wage_calculator/src/features/rules/PaidHolidayForm.tsx`
-- Create: `advanced_wage_calculator/src/features/rules/RateBaseToggle.tsx`
+- Create: `wage_calculator_v2/src/features/rules/ConditionEditor.tsx`
+- Create: `wage_calculator_v2/src/features/rules/EffectEditor.tsx`
+- Create: `wage_calculator_v2/src/features/rules/WeeklyRestForm.tsx`
+- Create: `wage_calculator_v2/src/features/rules/PaidHolidayForm.tsx`
+- Create: `wage_calculator_v2/src/features/rules/RateBaseToggle.tsx`
 
 - [ ] **Step 1: Write RateBaseToggle.tsx**
 
@@ -781,8 +781,8 @@ Run: `npm run typecheck`
 Expected: clean.
 
 ```bash
-git add advanced_wage_calculator/src/features/rules
-git commit -m "feat(advanced): rule builder forms
+git add wage_calculator_v2/src/features/rules
+git commit -m "feat(v2): rule builder forms
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -792,9 +792,9 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 4: Rule preview and the rule builder page
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/rules/RulePreview.tsx`
-- Create: `advanced_wage_calculator/src/features/rules/RuleBuilderPage.tsx`
-- Modify: `advanced_wage_calculator/src/App.tsx` (replace the three `RuleBuilderPlaceholder` routes)
+- Create: `wage_calculator_v2/src/features/rules/RulePreview.tsx`
+- Create: `wage_calculator_v2/src/features/rules/RuleBuilderPage.tsx`
+- Modify: `wage_calculator_v2/src/App.tsx` (replace the three `RuleBuilderPlaceholder` routes)
 
 - [ ] **Step 1: Write RulePreview.tsx**
 
@@ -1091,8 +1091,8 @@ Run: `npm run typecheck && npx vitest run`
 Expected: clean, all pass.
 
 ```bash
-git add advanced_wage_calculator/src
-git commit -m "feat(advanced): rule builder page with preview and calendar
+git add wage_calculator_v2/src
+git commit -m "feat(v2): rule builder page with preview and calendar
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -1102,8 +1102,8 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 5: Shift utilities
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/schedule/shiftUtils.ts`
-- Test: `advanced_wage_calculator/src/features/schedule/__tests__/shiftUtils.test.ts`
+- Create: `wage_calculator_v2/src/features/schedule/shiftUtils.ts`
+- Test: `wage_calculator_v2/src/features/schedule/__tests__/shiftUtils.test.ts`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1215,8 +1215,8 @@ Run: `npx vitest run src/features/schedule`
 Expected: PASS (4 tests).
 
 ```bash
-git add advanced_wage_calculator/src/features/schedule
-git commit -m "feat(advanced): shift utilities
+git add wage_calculator_v2/src/features/schedule
+git commit -m "feat(v2): shift utilities
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -1226,11 +1226,11 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 6: Schedule page
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/schedule/ShiftDialog.tsx`
-- Create: `advanced_wage_calculator/src/features/schedule/MonthGrid.tsx`
-- Create: `advanced_wage_calculator/src/features/schedule/WeekSummary.tsx`
-- Create: `advanced_wage_calculator/src/features/schedule/SchedulePage.tsx`
-- Modify: `advanced_wage_calculator/src/App.tsx`
+- Create: `wage_calculator_v2/src/features/schedule/ShiftDialog.tsx`
+- Create: `wage_calculator_v2/src/features/schedule/MonthGrid.tsx`
+- Create: `wage_calculator_v2/src/features/schedule/WeekSummary.tsx`
+- Create: `wage_calculator_v2/src/features/schedule/SchedulePage.tsx`
+- Modify: `wage_calculator_v2/src/App.tsx`
 
 - [ ] **Step 1: Write ShiftDialog.tsx**
 
@@ -1631,8 +1631,8 @@ Run: `npm run typecheck && npx vitest run`
 Expected: clean, all pass.
 
 ```bash
-git add advanced_wage_calculator/src
-git commit -m "feat(advanced): schedule page with week overlays and shift dialog
+git add wage_calculator_v2/src
+git commit -m "feat(v2): schedule page with week overlays and shift dialog
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -1642,11 +1642,11 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 7: Payroll page and Excel export
 
 **Files:**
-- Create: `advanced_wage_calculator/src/features/payroll/exportExcel.ts`
-- Create: `advanced_wage_calculator/src/features/payroll/WorkerBreakdown.tsx`
-- Create: `advanced_wage_calculator/src/features/payroll/PayrollPage.tsx`
-- Modify: `advanced_wage_calculator/src/App.tsx`
-- Delete: `advanced_wage_calculator/src/features/placeholders.tsx`
+- Create: `wage_calculator_v2/src/features/payroll/exportExcel.ts`
+- Create: `wage_calculator_v2/src/features/payroll/WorkerBreakdown.tsx`
+- Create: `wage_calculator_v2/src/features/payroll/PayrollPage.tsx`
+- Modify: `wage_calculator_v2/src/App.tsx`
+- Delete: `wage_calculator_v2/src/features/placeholders.tsx`
 
 - [ ] **Step 1: Write exportExcel.ts**
 
@@ -1838,8 +1838,8 @@ Run: `npm run typecheck && npx vitest run && npm run build`
 Expected: clean, all pass, `dist/` produced.
 
 ```bash
-git add -A advanced_wage_calculator
-git commit -m "feat(advanced): payroll page with breakdown and Excel export
+git add -A wage_calculator_v2
+git commit -m "feat(v2): payroll page with breakdown and Excel export
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
@@ -1849,12 +1849,12 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ### Task 8: README for the new app
 
 **Files:**
-- Create: `advanced_wage_calculator/README.md`
+- Create: `wage_calculator_v2/README.md`
 
 - [ ] **Step 1: Write README.md**
 
 ```markdown
-# 급여 계산기 (고급) · advanced_wage_calculator
+# 급여 계산기 V2 · wage_calculator_v2
 
 규칙을 직접 보고 고칠 수 있는 월급 계산기입니다. 근로기준법·기간제법의 공식 규정 두 가지(5인 이상 / 5인 미만)가 기본 제공되며, 기존 `wage_calculator`의 계산 방식은 `presets/legacy-calculator.config.json`으로 가져올 수 있습니다.
 
@@ -1878,18 +1878,18 @@ npm test
 ## 구조
 
 - `src/engine/` 순수 계산 로직. React·Firebase 의존 없음.
-- `src/data/` Firebase 읽기·쓰기와 React Query 훅. 경로는 `/advanced/{uid}/...`.
+- `src/data/` Firebase 읽기·쓰기와 React Query 훅. 경로는 `/v2/{uid}/...`.
 - `src/features/` 화면: 설정, 규칙 만들기, 직원, 근무표, 급여 계산.
 - `presets/` 가져올 수 있는 설정 파일과 공휴일 목록.
 
-설계 문서: `../docs/superpowers/specs/2026-10-12-advanced-wage-calculator-design.md`
+설계 문서: `docs/specs/2026-10-12-design.md`
 ```
 
 - [ ] **Step 2: Commit**
 
 ```bash
-git add advanced_wage_calculator/README.md
-git commit -m "docs(advanced): README
+git add wage_calculator_v2/README.md
+git commit -m "docs(v2): README
 
 Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
 ```
