@@ -63,10 +63,10 @@ Production needs no container you operate. Cloud Functions gen 2 already runs on
 A container is useful in three cases:
 
 - **Local development and CI.** The Firebase Emulator Suite needs Java and a fixed set of versions. `docker/emulators.Dockerfile` plus `docker-compose.yml` gives every machine the same Auth, Firestore, Functions and Realtime Database emulators, with seed data. This is part of the plan.
-- **Server-side face recognition.** Model inference does not fit Functions' limits well. It would be a separate Cloud Run service. Deferred with face recognition itself (section 11).
+- **Server-side face recognition.** Model inference does not fit Functions' limits well. It would be a separate Cloud Run service. Deferred with face recognition itself (section 13).
 - **Self-hosting or an in-store box.** If you later want the system to work during an internet outage with no data loss, a small in-store server with its own time source is the robust answer. Not planned. Section 6.3 covers outages from the iPad alone.
 
-The folder is laid out so any of these can be added without moving code.
+The folder is laid out so any of these can be added without moving code. Reliability and the option of a fuller GCP deployment are covered in section 12.
 
 ## 4. Identity and sign-in
 
@@ -271,7 +271,7 @@ The kiosk scan is the primary proof of presence. A worker has to be in front of 
 | Kiosk scan | QR read by the store's iPad | Strong for "someone with a valid code was at the kiosk" | Does not prove that the someone is the worker. |
 | Phone geofence | Worker app asks for location (`enableHighAccuracy`) when showing the code and fetches a 2-minute presence token from a Function; the punch includes it | Medium | Indoor accuracy is often 20–100 m in dense buildings. Rule: inside if `distance − accuracy ≤ radius`; if `accuracy > 100 m` the result is "불확실", never a failure. Android mock-location apps can fake it. |
 | Store Wi-Fi IP | The presence-token request comes from the store's public IP | Medium | Works only when the phone is on store Wi-Fi; the IP can change with the ISP; V2 shows the last seen IP for one-click update. |
-| Photo at punch | Kiosk front camera, 320 px JPEG, kept 30 days | Strong for spotting buddy punching | Personal information: needs notice and consent (section 12). Not used for recognition. |
+| Photo at punch | Kiosk front camera, 320 px JPEG, kept 30 days | Strong for spotting buddy punching | Personal information: needs notice and consent (section 13). Not used for recognition. |
 
 Kiosk location: the iPad sends a coarse location with its hourly heartbeat. If it moves more than 300 m from the store, the owner is told. This catches an iPad taken home.
 
@@ -313,7 +313,72 @@ The system cannot prove who stood at the kiosk. It can make cheating leave trace
 
 **Weekly integrity summary.** Once a week, V2 shows one quiet card with counts per worker: no-phone punches, self-edits, offline punches, rapid punch pairs and uncertain locations. A rising count is the signal. A single event usually is not.
 
-## 12. Legal and privacy notes
+## 12. Reliability and availability
+
+The clocking system decides what people are paid. An outage that loses punches is a wage dispute, not an inconvenience. Reliability is therefore a requirement of the first release, not a later improvement. This section sets the targets and the built-in measures. Moving to a fuller Google Cloud (GCP) deployment is noted at the end for later discussion.
+
+### 12.1 Targets
+
+| Target | Value | Meaning |
+|---|---|---|
+| Punch durability | No accepted punch is ever lost | Once the kiosk shows "출근" or "오프라인 저장됨", the punch reaches the database eventually. |
+| Punch acceptance during store hours | 100% at the kiosk | The kiosk accepts every scan even when the backend is down, by queueing (section 6.3). |
+| Online confirmation | 99.9% of punches confirmed by the server within 3 s during store hours | Measured from kiosk logs. |
+| Backend availability | Bounded by Google's published SLAs (below) | About 4.3 minutes of downtime a month at 99.99%. |
+| Recovery | Lost data: none for punches; at most 5 minutes for settings. Time to restore: under 1 hour | Backups and point-in-time recovery (section 12.4). |
+
+The key design decision is that **availability of punching does not depend on availability of the backend**. The kiosk is offline-first. A Firebase, network or ISP outage delays confirmation; it does not stop clock-in. The worker's code is generated on the phone without a network. The kiosk stores the code and its observed time, and the server verifies it on upload (section 6.3).
+
+### 12.2 What the platform guarantees
+
+- **Firestore** publishes a monthly uptime target of at least 99.99% for a regional database and at least 99.999% for a multi-region database. Credits are the only remedy if Google misses it.
+- **Location.** Seoul (asia-northeast3) is available only as a regional location. The multi-region locations are in the US and Europe. The recommendation is a Seoul regional database for low kiosk latency and Korean data residency. Its 99.99% target is covered by the kiosk's offline queue. A US multi-region would raise the target but add about 150 ms to every punch and move worker data abroad. The database location cannot be changed after it is created, so this is decided before Phase 1.
+- **Cloud Functions gen 2** run on Cloud Run, which publishes its own SLA. **Firebase Authentication** without the Identity Platform upgrade may carry no SLA. Confirm both on Google's current SLA pages, and decide whether to upgrade to Identity Platform.
+- The existing V2 Realtime Database is in the US default location. It is not on the punch path, so a V2 outage delays the timesheet view, not punching.
+
+### 12.3 Built-in measures
+
+- **Offline-first kiosk.** The kiosk keeps a durable IndexedDB queue with idempotent replay. On screen it shows a queue counter and the time of the oldest pending punch. If the queue holds anything older than 15 minutes during store hours, the owner is alerted.
+- **Token expiry during an outage.** Kiosk ID tokens expire hourly. A failed refresh moves the kiosk to queue mode. It never blocks the scan.
+- **Dependency isolation.** The punch Function needs only Firestore and its own secrets. Projection into V2, notifications, email and push are separate triggers. A failure in any of them never fails a punch; each retries on its own with deterministic ids.
+- **Warm instances.** Run `minInstances: 1` on the punch and time Functions during store hours, as in section 10.
+- **Monitoring and alerts** through Cloud Monitoring:
+  - uptime checks on the `time` endpoint from more than one region;
+  - punch error rate and latency;
+  - a kiosk heartbeat missing for 10 minutes during store hours;
+  - an offline queue backlog;
+  - projector failures;
+  - SMS and email delivery errors;
+  - billing budget alerts, which also catch SMS abuse.
+
+  Alerts go to the owner and to whoever maintains the system.
+- **Daily reconciliation.** A nightly job counts the day's punch events, derived shifts and projected V2 shifts. Any mismatch is an attention notice. Closing a pay period in V2 requires that no attention items are open for that period.
+- **Release safety.**
+  - A separate staging Firebase project. Every release passes the emulator test suite and a staging smoke test first.
+  - Deploys happen outside store hours only.
+  - Rollback means redeploying the previous tagged version.
+  - Firestore rule changes are tested in the emulator before deploy.
+- **Kiosk hardware.** Keep the iPad on power, in Guided Access, on store Wi-Fi with a phone hotspot as backup. Keep a second paired device, such as an old phone or tablet, as a spare kiosk.
+
+### 12.4 Backups and recovery
+
+- **Point-in-time recovery.** Firestore PITR is enabled, so any minute of the last 7 days can be restored.
+- **Daily exports.** A scheduled daily export of Firestore goes to a Cloud Storage bucket in Seoul, kept 3 years to match the wage-record retention in section 13. Old exports move to colder storage classes.
+- **Rebuilds.** Derived shifts and V2 projections can be rebuilt from the append-only events, so a projection bug is fixed by replaying, not by hand.
+- **Restore drill.** A restore into the staging project is rehearsed before launch and once a quarter after.
+
+### 12.5 For later discussion: deeper GCP deployment
+
+Firebase already runs on Google Cloud. If the stakeholders want stronger guarantees than Firebase-managed services give, these are the options, roughly in order of cost and effort:
+
+1. **Same architecture, GCP controls.** Add an Identity Platform upgrade for an auth SLA, a paid support plan, Cloud Monitoring SLOs with error budgets, and Cloud Armor in front of the endpoints.
+2. **Punch API as Cloud Run services** in Seoul and Tokyo behind a global HTTPS load balancer. Firestore stays as the single database, so the regional database remains the bound.
+3. **Multi-region data.** Choose a multi-region database location accepting the latency and residency trade-off, or use a database with an Asia-Pacific multi-region configuration, such as Spanner, at a much higher cost.
+4. **In-store fallback server** with its own time source that keeps verifying punches during a long internet outage, as described in section 3.
+
+The offline-first kiosk already covers the most common failures for one store: Wi-Fi loss, ISP outage and a short backend outage. Options 2 to 4 matter mainly when the system serves many stores or a contract demands a stated uptime.
+
+## 13. Legal and privacy notes
 
 These are design constraints, not legal advice. Have a 노무사 review the consent forms before launch.
 
@@ -323,7 +388,7 @@ These are design constraints, not legal advice. Have a 노무사 review the cons
 - **CCTV.** Cameras installed for security may not be repurposed for routine attendance monitoring without notice and consent (개인정보보호법 제25조). The design therefore treats CCTV as something the owner checks when a log entry raises a question, not as a feed the system reads.
 - **Retention.** Punch and edit events are the basis of wage records. Keep them 3 years, matching the period for wage documents under 근로기준법 제42조. Photos: 30 days. Location results: kept with the event, raw coordinates dropped after 30 days.
 
-## 13. Data model (Firestore)
+## 14. Data model (Firestore)
 
 ```
 stores/{storeId}                    ownerUid, name, timezone "Asia/Seoul", geofence {lat, lng, radiusM}, wifiIps[], settings (mirror of section 8)
@@ -342,7 +407,7 @@ emailCodes/{hash}                   code hash, expiresAt, attempts (TTL)
 
 Events are append-only. Shifts are a projection of events and can be rebuilt from them.
 
-## 14. Module layout
+## 15. Module layout
 
 ```
 wage-calculator_v2_clocking-system/
@@ -358,7 +423,7 @@ wage-calculator_v2_clocking-system/
 
 Changes inside `wage_calculator_v2/`: the `Shift` fields from section 5.3; the engine skips "근무 중" shifts; the settings page "자동 근무 기록"; a notification centre (header badge and list); a live board ("지금 근무 중"); clock details and override in the shift dialog; `lockedThrough` in settings.
 
-## 15. Testing
+## 16. Testing
 
 - **`shared/`.** Vitest covers TOTP against the RFC 6238 test vectors, offset estimation, every state-machine transition, each comparison rule with its tolerance edges, swap inference and rounding.
 - **`functions/`.** Tests run against the emulators in the container and cover:
@@ -373,18 +438,21 @@ Changes inside `wage_calculator_v2/`: the `Shift` fields from section 5.3; the e
 - **On a real iPad.** A manual checklist covers camera permission in the home-screen app, Guided Access, screen wake lock, behaviour after an overnight sleep, and Wi-Fi loss and return.
 - **Before launch.** Measure SMS delivery on SKT, KT and LG U+ numbers, and email delivery to naver.com, daum.net and gmail.com.
 
-## 16. Phases
+## 17. Phases
 
-1. **Core punch.** Emulator container, `shared/`, kiosk pairing, invites with phone, email and Google sign-in, rotating code, the punch Function with transactions, projection into V2, the V2 live board and event log, admin override with lock.
+1. **Core punch.** Emulator container, `shared/`, kiosk pairing, invites with phone, email and Google sign-in, rotating code, the punch Function with transactions, projection into V2, the V2 live board and event log, admin override with lock. Reliability baseline from section 12: offline kiosk queue with idempotent replay, staging project, Seoul Firestore with PITR and daily exports, monitoring and alerts, daily reconciliation.
 2. **Comparison and notices.** Expected schedule, flags and tolerances, the notification centre with levels and digests, swap inference and quick actions, auto-close, break and rounding policies, the V2 settings page.
 3. **Self-edits.** The worker app shows own records, self-edits within limits, requests and approvals, revert, version checks and the period lock.
-4. **Evidence.** Photo at punch, phone geofence and presence token, store IP, offline kiosk queue, CCTV time correction, the weekly integrity summary.
+4. **Evidence.** Photo at punch, phone geofence and presence token, store IP, CCTV time correction, the weekly integrity summary.
 
 Each phase is usable on its own. Phase 1 already removes manual timesheet entry.
 
-## 17. Open questions for the owner
+## 18. Open questions for the owner
 
 1. The store's public IP and Wi-Fi: is the iPad on the same network the workers' phones use?
 2. Is opening-hours `minInstances: 1` acceptable? It costs a small fixed amount each month, so kiosk scans don't wait for a cold start.
 3. Which email domain should codes be sent from? Codes need a domain you control, with DNS access.
 4. Should the break policy default to "자동 공제" or "기록"?
+5. What uptime do the stakeholders expect, and is it written into any agreement? This decides whether section 12.5 is needed before launch.
+6. Who receives reliability alerts outside store hours?
+7. Is the Firestore database to be in Seoul (regional), as recommended in section 12.2? This must be settled before Phase 1, because the location is permanent.
