@@ -1,3 +1,41 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import AppShell from "@/components/AppShell";
+import AuthRoute from "@/features/auth/AuthRoute";
+import LoginPage from "@/features/auth/LoginPage";
+import ConfigListPage from "@/features/configs/ConfigListPage";
+import ConfigEditorPage from "@/features/configs/ConfigEditorPage";
+import WorkersPage from "@/features/workers/WorkersPage";
+import { PayrollPlaceholder, RuleBuilderPlaceholder, SchedulePlaceholder } from "@/features/placeholders";
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+
 export default function App() {
-  return <div className="p-6 text-lg">급여 계산기 V2 — 준비 중</div>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LoginPage />} />
+          <Route
+            path="/app"
+            element={
+              <AuthRoute>
+                <AppShell />
+              </AuthRoute>
+            }
+          >
+            <Route index element={<Navigate to="settings" replace />} />
+            <Route path="settings" element={<ConfigListPage />} />
+            <Route path="settings/:configId" element={<ConfigEditorPage />} />
+            <Route path="settings/:configId/rules/:index" element={<RuleBuilderPlaceholder />} />
+            <Route path="rules/new" element={<RuleBuilderPlaceholder />} />
+            <Route path="rules/:ruleId" element={<RuleBuilderPlaceholder />} />
+            <Route path="workers" element={<WorkersPage />} />
+            <Route path="schedule" element={<SchedulePlaceholder />} />
+            <Route path="payroll" element={<PayrollPlaceholder />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
 }
