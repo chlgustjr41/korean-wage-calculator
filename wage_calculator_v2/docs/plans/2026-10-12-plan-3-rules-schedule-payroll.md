@@ -1878,7 +1878,7 @@ npm test
 ## 구조
 
 - `src/engine/` 순수 계산 로직. React·Firebase 의존 없음.
-- `src/data/` Firebase 읽기·쓰기와 React Query 훅. 경로는 `/v2/{uid}/...`.
+- `src/data/` Firebase 읽기·쓰기와 React Query 훅. 경로는 `/users/{uid}/v2/...`.
 - `src/features/` 화면: 설정, 규칙 만들기, 직원, 근무표, 급여 계산.
 - `presets/` 가져올 수 있는 설정 파일과 공휴일 목록.
 
