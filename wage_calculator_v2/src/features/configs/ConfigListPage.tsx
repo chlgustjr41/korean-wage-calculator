@@ -5,10 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAllConfigs, useDeleteConfig, useSaveConfig, useSettings, useUpdateSettings } from "@/data/hooks";
+import { LOCAL_MODE } from "@/data/firebase";
 import { cloneConfig, type Config } from "@/engine";
 import { newId } from "@/lib/ids";
 import { exportConfig, importConfigFile } from "./ImportExport";
 import OnboardingDialog from "./OnboardingDialog";
+import SeedDataDialog from "./SeedDataDialog";
 
 export default function ConfigListPage() {
   const navigate = useNavigate();
@@ -19,6 +21,7 @@ export default function ConfigListPage() {
   const deleteConfig = useDeleteConfig();
   const fileInput = useRef<HTMLInputElement>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [seedOpen, setSeedOpen] = useState(false);
 
   const activeId = settings.data?.activeConfigId ?? null;
   const needsOnboarding = settings.isSuccess && activeId === null;
@@ -75,6 +78,7 @@ export default function ConfigListPage() {
         <h2 className="text-xl font-semibold">설정</h2>
         <div className="flex gap-2">
           <input ref={fileInput} type="file" accept=".json,application/json" className="hidden" onChange={onImport} />
+          {LOCAL_MODE && <Button variant="outline" onClick={() => setSeedOpen(true)}>테스트 데이터</Button>}
           <Button variant="outline" onClick={() => fileInput.current?.click()}>가져오기</Button>
           <Button onClick={createNew} disabled={isLoading}>새 설정</Button>
         </div>
@@ -110,6 +114,7 @@ export default function ConfigListPage() {
       </div>
 
       <OnboardingDialog open={needsOnboarding} onChoose={activate} />
+      {LOCAL_MODE && <SeedDataDialog open={seedOpen} onOpenChange={setSeedOpen} />}
     </div>
   );
 }

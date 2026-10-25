@@ -6,6 +6,7 @@ export const paths = {
   rule: (uid: string, id: string) => `users/${uid}/v2/rules/${id}`,
   workers: (uid: string) => `users/${uid}/v2/workers`,
   worker: (uid: string, id: string) => `users/${uid}/v2/workers/${id}`,
+  shiftsRoot: (uid: string) => `users/${uid}/v2/shifts`,
   shiftsMonth: (uid: string, ym: string) => `users/${uid}/v2/shifts/${ym}`,
   shift: (uid: string, ym: string, id: string) => `users/${uid}/v2/shifts/${ym}/${id}`,
 };
