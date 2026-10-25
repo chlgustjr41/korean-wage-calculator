@@ -8,7 +8,7 @@ import ConfigEditorPage from "@/features/configs/ConfigEditorPage";
 import WorkersPage from "@/features/workers/WorkersPage";
 import RuleBuilderPage from "@/features/rules/RuleBuilderPage";
 import SchedulePage from "@/features/schedule/SchedulePage";
-import { PayrollPlaceholder } from "@/features/placeholders";
+import PayrollPage from "@/features/payroll/PayrollPage";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
@@ -34,7 +34,7 @@ export default function App() {
             <Route path="rules/:ruleId" element={<RuleBuilderPage />} />
             <Route path="workers" element={<WorkersPage />} />
             <Route path="schedule" element={<SchedulePage />} />
-            <Route path="payroll" element={<PayrollPlaceholder />} />
+            <Route path="payroll" element={<PayrollPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
