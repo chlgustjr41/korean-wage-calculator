@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useActiveConfig, useShifts, useWorkers } from "@/data/hooks";
-import { UNKNOWN_WORKER_ID, calculateMonth } from "@/engine";
+import { UNKNOWN_WORKER_ID, calculateMonth, paidMinutes } from "@/engine";
 import { hours, neighborMonths, won } from "@/lib/format";
 import { useMonthState } from "@/features/schedule/SchedulePage";
 import WorkerBreakdown from "./WorkerBreakdown";
@@ -27,7 +27,12 @@ export default function PayrollPage() {
   const nameOf = (id: string) => (id === UNKNOWN_WORKER_ID ? "알 수 없는 직원" : workers.find((w) => w.id === id)?.name ?? id);
   const label = `${year}-${String(month).padStart(2, "0")}`;
 
-  const totalHours = result.workers.reduce((n, w) => n + w.hours.BASE + w.hours.OVERTIME + w.hours.HOLIDAY, 0);
+  // Counted from the shifts: category hours cannot be summed, because a night multiplier rule takes hours out of BASE.
+  const activeIds = new Set(workers.filter((w) => w.active).map((w) => w.id));
+  const totalHours =
+    shifts
+      .filter((s) => s.kind === "work" && activeIds.has(s.workerId) && s.date >= result.period.start && s.date <= result.period.end)
+      .reduce((n, s) => n + paidMinutes(s), 0) / 60;
   const weeklyRestTotal = result.workers.reduce((n, w) => n + w.totals.WEEKLY_REST, 0);
   const summary = [
     { label: "총 지급액", value: won(result.totalGross) },

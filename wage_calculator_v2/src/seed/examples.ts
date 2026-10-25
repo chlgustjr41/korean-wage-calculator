@@ -19,7 +19,7 @@ function datesInRange(): { date: string; weekday: number }[] {
 function makeWorker(n: number, name: string, weekdays: number[], day: ContractDay, restWeekday: number): Worker {
   const contract: Record<number, ContractDay | null> = {};
   for (const wd of weekdays) contract[wd] = { ...day };
-  return { id: `seed-example-${n}`, name, hourlyWage: WAGE, startDate: null, endDate: null, restWeekday, contract, active: true };
+  return { id: `seed-example-${n}`, name, hourlyWage: WAGE, startDate: "2026-09-28", endDate: null, restWeekday, contract, active: true };
 }
 
 function regularShifts(
