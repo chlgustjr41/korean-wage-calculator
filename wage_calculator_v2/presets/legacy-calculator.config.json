@@ -1,0 +1,57 @@
+{
+  "format": "wage-calculator-v2/config",
+  "schemaVersion": 1,
+  "exportedAt": "2026-10-12T00:00:00.000Z",
+  "config": {
+    "id": "legacy-calculator",
+    "name": "기존 계산기",
+    "description": "wage_calculator 앱의 계산 방식입니다. 기존 앱에서는 야간 수당 비율과 주 근무 일수를 직접 입력했으며 여기서는 흔히 쓰는 1.5배와 5일을 넣었습니다. 야간 근무와 주휴수당은 직원 시급이 아니라 설정된 최저시급으로 계산하고, 연장·휴일 가산과 공휴일 유급은 없습니다.",
+    "builtin": false,
+    "schemaVersion": 1,
+    "minimumWage": 10320,
+    "week": {
+      "mode": "weekday",
+      "startWeekday": 1,
+      "startDayOfMonth": 1,
+      "remainder": "separate",
+      "monthAttribution": "weekEnd",
+      "hourLimitWarning": null
+    },
+    "calendar": { "weekendWeekdays": [0, 6], "overrides": {}, "customTypes": [] },
+    "rules": [
+      {
+        "id": "legacy-base",
+        "name": "기본 시급",
+        "builtin": false,
+        "category": "BASE",
+        "conditions": [],
+        "effect": { "mode": "multiplier", "value": 1, "rateBase": "workerWage" }
+      },
+      {
+        "id": "legacy-night",
+        "name": "야간 (기존 방식)",
+        "builtin": false,
+        "description": "22시~06시 근무를 설정된 최저시급의 1.5배로 지급합니다. 기존 앱과 같이 기본 시급을 대체합니다.",
+        "category": "NIGHT",
+        "conditions": [{ "kind": "timeOfDay", "from": "22:00", "to": "06:00" }],
+        "effect": { "mode": "multiplier", "value": 1.5, "rateBase": "minimumWage" }
+      },
+      {
+        "id": "legacy-weekly-rest",
+        "name": "주휴수당 (기존 방식)",
+        "builtin": false,
+        "description": "한 주 실제 근무시간이 15시간 이상이면 근무시간 ÷ 5를 최저시급으로 지급합니다. 개근 여부는 보지 않습니다.",
+        "category": "WEEKLY_REST",
+        "basis": "actual",
+        "minWeeklyHours": 15,
+        "requireAttendance": false,
+        "requireEmployedThroughRestDay": false,
+        "capHours": null,
+        "divisor": 5,
+        "unitHours": 1,
+        "rateBase": "minimumWage",
+        "multiplier": 1
+      }
+    ]
+  }
+}
