@@ -25,7 +25,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-[#dad7cd]">
       <h1 className="text-3xl font-semibold">급여 계산기 V2</h1>
-      <p className="text-muted-foreground">Google 계정으로 로그인해 설정과 근무표를 저장합니다.</p>
+      {!LOCAL_MODE && <p className="text-muted-foreground">Google 계정으로 로그인해 설정과 근무표를 저장합니다.</p>}
       {LOCAL_MODE ? (
         <>
           <Button size="lg" onClick={() => navigate("/app/settings")}>로컬 모드로 시작</Button>
