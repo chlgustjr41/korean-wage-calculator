@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OFFICIAL_UNDER5, calculateMonth, cloneConfig, paidMinutes, toMinutes } from "../../engine";
+import { OFFICIAL_5PLUS, OFFICIAL_UNDER5, calculateMonth, cloneConfig, paidMinutes, toMinutes } from "../../engine";
 import { buildExamples } from "../examples";
 import { legacyPay, parseHHMM } from "../legacyFormula";
 import { importLegacyExport } from "../legacyImport";
@@ -129,6 +129,58 @@ describe("importLegacyExport", () => {
     expect(r.warnings).toEqual([]);
     const calc = calculateMonth({ config: r.config, workers: r.workers, shifts: r.shifts, year: 2026, month: 8 });
     expect(Math.abs(calc.workers[0].gross - r.legacy[0].pay.total)).toBeLessThan(0.01);
+  });
+});
+
+describe("shifts follow the derived contract", () => {
+  const exportOf = (weeklyHours: string[]) => {
+    const total = weeklyHours.reduce((n, h) => n + parseHHMM(h), 0);
+    const day = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    return { basicInfo: BASIC, workersInfo: { workers: [{ name: "x", wage: 10320, weeklyHours, dayNightHours: [day, ""] }] } };
+  };
+  const weekdayOf = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
+  const weekStarts = ["2026-07-27", "2026-08-03", "2026-08-10", "2026-08-17", "2026-08-24", "2026-08-31"];
+  const inWeek = (date: string, i: number) => date >= weekStarts[i] && date < (weekStarts[i + 1] ?? "2026-09-07");
+
+  it("puts shifts on contract weekdays; extra days appear only when a day would pass 10 hours", () => {
+    // worked weeks 20h, 12h, 26h, 36h, 20h: lower median 20h -> 3 contract days (Mon, Wed, Fri)
+    const r = importLegacyExport(exportOf(["20:00", "12:00", "26:00", "36:00", "20:00", ""]), { year: 2026, month: 8 });
+    expect(r.warnings).toEqual([]);
+    const contractDays = Object.keys(r.workers[0].contract).map(Number).sort();
+    expect(contractDays).toEqual([1, 3, 5]);
+    const minutes = [1200, 720, 1560, 2160, 1200];
+    minutes.forEach((expected, i) => {
+      const week = r.shifts.filter((s) => inWeek(s.date, i));
+      const days = week.map((s) => weekdayOf(s.date));
+      expect(week.reduce((n, s) => n + paidMinutes(s), 0)).toBe(expected);
+      // every contract day is worked (no fake absence), and no shift is longer than 10 hours
+      for (const d of contractDays) expect(days).toContain(d);
+      expect(week.every((s) => paidMinutes(s) <= 600)).toBe(true);
+      const needsExtra = Math.ceil(expected / 3) > 600;
+      if (needsExtra) expect(days.some((d) => !contractDays.includes(d))).toBe(true);
+      else expect(days.every((d) => contractDays.includes(d))).toBe(true);
+    });
+    expect(r.shifts.filter((s) => inWeek(s.date, 5))).toEqual([]); // a week without hours stays an absence
+  });
+
+  it("gives a weekly rest line every week under the under-5 rules when the worker is never absent", () => {
+    const r = importLegacyExport(exportOf(["20:00", "16:00", "24:00", "18:00", "20:00", "20:00"]), { year: 2026, month: 8 });
+    const config = cloneConfig(OFFICIAL_UNDER5);
+    config.calendar.overrides = {};
+    const calc = calculateMonth({ config, workers: r.workers, shifts: r.shifts, year: 2026, month: 8 });
+    const w = calc.workers[0];
+    expect(w.lines.filter((l) => l.category === "WEEKLY_REST").length).toBe(calc.period.weeks.length);
+  });
+
+  it("a light week produces no overtime under the 5+ rules", () => {
+    const r = importLegacyExport(exportOf(["40:00", "40:00", "40:00", "16:00", "40:00", ""]), { year: 2026, month: 8 });
+    const config = cloneConfig(OFFICIAL_5PLUS);
+    config.calendar.overrides = {};
+    const calc = calculateMonth({ config, workers: r.workers, shifts: r.shifts, year: 2026, month: 8 });
+    const lines = calc.workers[0].lines;
+    const lightWeek = calc.period.weeks[3];
+    expect(lines.filter((l) => l.category === "OVERTIME" && l.weekId === lightWeek.id)).toEqual([]);
+    expect(lines.filter((l) => l.category === "OVERTIME")).toEqual([]);
   });
 });
 

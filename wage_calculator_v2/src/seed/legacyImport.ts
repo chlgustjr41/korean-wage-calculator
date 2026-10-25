@@ -1,5 +1,6 @@
 // Turns an export of the old calculator into V2 workers and shifts for one month, so both apps can be compared.
-// Old data only has weekly totals, so shifts are synthesized: they preserve each week's minutes and the night minutes exactly.
+// Old data only has weekly totals, so shifts are synthesized: they preserve each week's minutes and the night minutes exactly,
+// and every week follows the contract derived from the worker's median week (so no fake absences or fake overtime).
 import { z } from "zod";
 import legacyPreset from "../../presets/legacy-calculator.config.json";
 import { computePeriod, parseConfigFile, toClock, type Config, type ContractDay, type Shift, type Worker } from "../engine";
@@ -46,6 +47,9 @@ const NORMAL_START = 10 * 60;
 const NIGHT_START = 22 * 60;
 const NIGHT_WINDOW = 8 * 60;
 const NIGHT_CHUNK = 60;
+const MAX_DAY = 10 * 60;
+/** Order in which extra weekdays are added to a week that needs more than its contract days. */
+const EXTRA_DAYS = [1, 2, 3, 4, 5, 6];
 
 const floor5 = (m: number) => Math.floor(m / 5) * 5;
 const daysFor = (minutes: number) => Math.min(6, Math.max(1, Math.ceil(minutes / 480)));
@@ -133,9 +137,36 @@ export function importLegacyExport(json: unknown, opts: { year: number; month: n
       usable.push({ week, minutes });
     });
 
+    // Contract first: the lower median of the worked weeks, on the pattern days for its length.
+    const contract: Record<number, ContractDay | null> = {};
+    let contractCount = 0;
+    if (usable.length > 0) {
+      const sorted = usable.map((u) => u.minutes).sort((a, b) => a - b);
+      const median = sorted[Math.floor((sorted.length - 1) / 2)];
+      contractCount = daysFor(median);
+      const parts = splitMinutes(median, contractCount);
+      PATTERNS[contractCount].forEach((wd, n) => {
+        contract[wd] = { start: "10:00", end: toClock(NORMAL_START + parts[n]), breakMinutes: 0 };
+      });
+    }
+
+    // Each week follows the contract days; extra weekdays are added only when a day would pass 10 hours.
+    const plans = usable.map((u) => {
+      const days = [...PATTERNS[contractCount]];
+      while (Math.ceil(u.minutes / days.length) > MAX_DAY && days.length < 6) {
+        const next = EXTRA_DAYS.find((d) => !days.includes(d));
+        if (next === undefined) break;
+        days.push(next);
+      }
+      days.sort((a, b) => a - b);
+      const parts = splitMinutes(u.minutes, days.length);
+      // A week too short to give every day 5 minutes keeps only the days that got time (the last day always does).
+      const used = days.map((wd, k) => ({ wd, len: parts[k] })).filter((d) => d.len > 0);
+      return { days: used.map((d) => d.wd), lengths: used.map((d) => d.len) };
+    });
+
     // Night minutes per usable week, placed on that week's last shift (chunks of up to an hour, round-robin).
-    const lengths = usable.map((u) => splitMinutes(u.minutes, daysFor(u.minutes)));
-    const caps = lengths.map((parts) => Math.min(parts[parts.length - 1], NIGHT_WINDOW));
+    const caps = plans.map((p) => Math.min(p.lengths[p.lengths.length - 1], NIGHT_WINDOW));
     const nightByWeek = usable.map(() => 0);
     let remaining = nightMin;
     while (remaining > 0 && usable.length > 0) {
@@ -153,11 +184,10 @@ export function importLegacyExport(json: unknown, opts: { year: number; month: n
     if (remaining > 0) warnings.push(`${label}: 야간 ${remaining}분을 근무 기록에 배치하지 못했습니다.`);
 
     usable.forEach((u, i) => {
-      const parts = lengths[i];
-      const days = PATTERNS[parts.length];
+      const { days, lengths } = plans[i];
       const week = period.weeks[u.week];
-      parts.forEach((len, n) => {
-        const night = n === parts.length - 1 ? nightByWeek[i] : 0;
+      lengths.forEach((len, n) => {
+        const night = n === lengths.length - 1 ? nightByWeek[i] : 0;
         // Day shifts start at 10:00 unless that would run into the night window; then they end at 22:00 instead.
         const end = night > 0 ? NIGHT_START + night : Math.min(NORMAL_START + len, NIGHT_START);
         const start = night > 0 || NORMAL_START + len > NIGHT_START ? end - len : NORMAL_START;
@@ -173,17 +203,6 @@ export function importLegacyExport(json: unknown, opts: { year: number; month: n
         });
       });
     });
-
-    // Contract: the lower median of the worked weeks.
-    const contract: Record<number, ContractDay | null> = {};
-    if (usable.length > 0) {
-      const sorted = usable.map((u) => u.minutes).sort((a, b) => a - b);
-      const median = sorted[Math.floor((sorted.length - 1) / 2)];
-      const parts = splitMinutes(median, daysFor(median));
-      PATTERNS[parts.length].forEach((wd, n) => {
-        contract[wd] = { start: "10:00", end: toClock(NORMAL_START + parts[n]), breakMinutes: 0 };
-      });
-    }
 
     workers.push({
       id: workerId, name: lw.name, hourlyWage: lw.wage, startDate: null, endDate: null,
