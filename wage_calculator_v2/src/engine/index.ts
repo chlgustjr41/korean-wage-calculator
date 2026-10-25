@@ -9,3 +9,4 @@ export * from "./weeklyRest";
 export * from "./paidHoliday";
 export * from "./calculate";
 export * from "./presets";
+export * from "./schema";
