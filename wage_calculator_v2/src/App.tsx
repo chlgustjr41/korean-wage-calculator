@@ -6,7 +6,8 @@ import LoginPage from "@/features/auth/LoginPage";
 import ConfigListPage from "@/features/configs/ConfigListPage";
 import ConfigEditorPage from "@/features/configs/ConfigEditorPage";
 import WorkersPage from "@/features/workers/WorkersPage";
-import { PayrollPlaceholder, RuleBuilderPlaceholder, SchedulePlaceholder } from "@/features/placeholders";
+import RuleBuilderPage from "@/features/rules/RuleBuilderPage";
+import { PayrollPlaceholder, SchedulePlaceholder } from "@/features/placeholders";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
@@ -27,9 +28,9 @@ export default function App() {
             <Route index element={<Navigate to="settings" replace />} />
             <Route path="settings" element={<ConfigListPage />} />
             <Route path="settings/:configId" element={<ConfigEditorPage />} />
-            <Route path="settings/:configId/rules/:index" element={<RuleBuilderPlaceholder />} />
-            <Route path="rules/new" element={<RuleBuilderPlaceholder />} />
-            <Route path="rules/:ruleId" element={<RuleBuilderPlaceholder />} />
+            <Route path="settings/:configId/rules/:index" element={<RuleBuilderPage />} />
+            <Route path="rules/new" element={<RuleBuilderPage />} />
+            <Route path="rules/:ruleId" element={<RuleBuilderPage />} />
             <Route path="workers" element={<WorkersPage />} />
             <Route path="schedule" element={<SchedulePlaceholder />} />
             <Route path="payroll" element={<PayrollPlaceholder />} />

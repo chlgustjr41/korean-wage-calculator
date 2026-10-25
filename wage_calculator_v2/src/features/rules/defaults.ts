@@ -50,6 +50,12 @@ export function defaultRule(category: RuleCategory, base?: Partial<Pick<Rule, "i
 export function ruleWithCategory(rule: Rule, category: RuleCategory): Rule {
   if (rule.category === category) return rule;
   const isSeg = (c: RuleCategory) => c === "BASE" || c === "OVERTIME" || c === "NIGHT" || c === "HOLIDAY";
-  if (isSeg(rule.category) && isSeg(category)) return { ...(rule as SegmentRule), category: category as SegmentRule["category"] };
+  if (isSeg(rule.category) && isSeg(category)) {
+    const seg = rule as SegmentRule;
+    const old = SEGMENT_DEFAULTS[seg.category];
+    // An untouched default follows the new category's default; an edited rule keeps its conditions and effect.
+    const untouched = JSON.stringify([seg.conditions, seg.effect]) === JSON.stringify([old.conditions, old.effect]);
+    return { ...seg, category: category as SegmentRule["category"], ...(untouched ? SEGMENT_DEFAULTS[category as SegmentRule["category"]] : {}) };
+  }
   return defaultRule(category, rule);
 }
