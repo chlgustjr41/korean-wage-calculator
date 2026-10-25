@@ -3,3 +3,6 @@ dist
 .env*
 !.env.localmode
 src/data/config.ts
+
+# real payroll data used only for local testing
+seed/*.json
