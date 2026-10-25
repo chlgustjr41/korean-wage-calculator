@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "wage-v2-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "wage_calculator_v2", "run", "dev:local", "--", "--port", "5180", "--strictPort"],
+      "port": 5180
+    }
+  ]
+}

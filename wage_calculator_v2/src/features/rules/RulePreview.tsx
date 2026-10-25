@@ -16,7 +16,7 @@ interface Props {
 export default function RulePreview({ rule, customTypes, minimumWage }: Props) {
   const [s, setS] = useState<PreviewSample>({
     hourlyWage: minimumWage || 10320, weeklyContractedHours: 20, contractedHoursThatDay: 5,
-    date: "2026-10-05", start: "18:00", end: "24:00", breakMinutes: 0, dayType: "weekday",
+    date: "2026-10-05", start: "18:00", end: "00:00", breakMinutes: 0, dayType: "weekday",
   });
   const set = (p: Partial<PreviewSample>) => setS({ ...s, ...p });
 

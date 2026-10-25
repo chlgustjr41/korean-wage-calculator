@@ -14,12 +14,21 @@ function groupLines(lines: PayLine[]): { key: string; title: string; lines: PayL
     const key = `${l.category}|${l.ruleId}`;
     map.set(key, [...(map.get(key) ?? []), l]);
   }
-  return [...map.entries()].map(([key, ls]) => ({
-    key,
-    title: `${CATEGORY_LABELS[ls[0].category]} · ${ls[0].ruleName}`,
-    lines: [...ls].sort((a, b) => (a.date ?? a.weekId ?? "").localeCompare(b.date ?? b.weekId ?? "")),
-    total: ls.reduce((n, l) => n + l.amount, 0),
-  }));
+  return [...map.entries()].map(([key, ls]) => {
+    // A shift cut by a break or a time boundary yields several lines for one date and rate; show them as one.
+    const merged = new Map<string, PayLine>();
+    for (const l of ls) {
+      const k = `${l.date ?? ""}|${l.weekId ?? ""}|${l.ratePerHour}`;
+      const prev = merged.get(k);
+      merged.set(k, prev ? { ...prev, hours: prev.hours + l.hours, amount: prev.amount + l.amount } : { ...l });
+    }
+    return {
+      key,
+      title: `${CATEGORY_LABELS[ls[0].category]} · ${ls[0].ruleName}`,
+      lines: [...merged.values()].sort((a, b) => (a.date ?? a.weekId ?? "").localeCompare(b.date ?? b.weekId ?? "")),
+      total: ls.reduce((n, l) => n + l.amount, 0),
+    };
+  });
 }
 
 export default function WorkerBreakdown({ name, result }: { name: string; result: WorkerPayResult }) {
