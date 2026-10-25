@@ -24,13 +24,33 @@ async function writeBundle(uid: string, bundle: Bundle): Promise<void> {
 /** Imports an old-app export (August 2026) and the examples. Returns the import warnings. */
 export async function loadLegacyAndExamples(uid: string, legacyJson: unknown): Promise<string[]> {
   const legacy = importLegacyExport(legacyJson, { year: LEGACY_YEAR, month: LEGACY_MONTH });
+  await removeSeedShifts(uid);
   await writeBundle(uid, legacy);
   await writeBundle(uid, buildExamples());
   return legacy.warnings;
 }
 
 export async function loadExamplesOnly(uid: string): Promise<void> {
+  await removeSeedShifts(uid, "seed-example-");
   await writeBundle(uid, buildExamples());
+}
+
+/** Removes seed shifts so a reload cannot leave shifts from an earlier, differently shaped import behind. */
+async function removeSeedShifts(uid: string, prefix: string = SEED_PREFIX): Promise<number> {
+  let removed = 0;
+  const root = await store.get(paths.shiftsRoot(uid));
+  if (root && typeof root === "object") {
+    for (const [ym, month] of Object.entries(root as Record<string, unknown>)) {
+      if (!month || typeof month !== "object") continue;
+      for (const id of Object.keys(month as Record<string, unknown>)) {
+        if (id.startsWith(prefix)) {
+          await store.remove(paths.shift(uid, ym, id));
+          removed++;
+        }
+      }
+    }
+  }
+  return removed;
 }
 
 /** Deletes every worker, shift and config whose id starts with "seed-". Returns how many records were removed. */
@@ -42,18 +62,7 @@ export async function clearSeedData(uid: string): Promise<number> {
       removed++;
     }
   }
-  const root = await store.get(paths.shiftsRoot(uid));
-  if (root && typeof root === "object") {
-    for (const [ym, month] of Object.entries(root as Record<string, unknown>)) {
-      if (!month || typeof month !== "object") continue;
-      for (const id of Object.keys(month as Record<string, unknown>)) {
-        if (id.startsWith(SEED_PREFIX)) {
-          await store.remove(paths.shift(uid, ym, id));
-          removed++;
-        }
-      }
-    }
-  }
+  removed += await removeSeedShifts(uid);
   for (const c of await listConfigs(uid)) {
     if (c.id.startsWith(SEED_PREFIX)) {
       await deleteConfig(uid, c.id);
