@@ -2,12 +2,19 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BUILTIN_CONFIGS, findBuiltinConfig, type Config, type Rule, type Shift, type Worker } from "@/engine";
-import { auth } from "./firebase";
+import { LOCAL_MODE, auth } from "./firebase";
 import * as repo from "./repo";
 
+const LOCAL_USER = { uid: "local", displayName: "로컬 사용자", email: null } as unknown as User;
+
 export function useAuthUser() {
-  const [state, setState] = useState<{ user: User | null; loading: boolean }>({ user: auth.currentUser, loading: true });
-  useEffect(() => onAuthStateChanged(auth, (user) => setState({ user, loading: false })), []);
+  const [state, setState] = useState<{ user: User | null; loading: boolean }>(
+    LOCAL_MODE ? { user: LOCAL_USER, loading: false } : { user: auth.currentUser, loading: true }
+  );
+  useEffect(() => {
+    if (LOCAL_MODE) return;
+    return onAuthStateChanged(auth, (user) => setState({ user, loading: false }));
+  }, []);
   return state;
 }
 

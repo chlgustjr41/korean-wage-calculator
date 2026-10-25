@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
-import { logout } from "@/data/firebase";
+import { LOCAL_MODE, logout } from "@/data/firebase";
 import { useAuthUser } from "@/data/hooks";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,10 @@ export default function AppShell() {
     <div className="flex flex-col min-h-screen bg-[#dad7cd]">
       <header className="sticky top-0 z-50 bg-green-700 text-white shadow-md">
         <div className="flex items-center justify-between px-4 h-14">
-          <span className="text-lg font-semibold tracking-tight">급여 계산기 V2</span>
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-semibold tracking-tight">급여 계산기 V2</span>
+            {LOCAL_MODE && <span className="rounded bg-white/20 px-2 py-0.5 text-xs font-medium">로컬 모드</span>}
+          </div>
           <div className="flex items-center gap-3">
             <span className="text-sm opacity-90">{user?.displayName ?? user?.email}</span>
             <Button variant="ghost" className="text-white hover:text-white hover:bg-green-600" onClick={() => logout().then(() => (window.location.href = "/"))}>
