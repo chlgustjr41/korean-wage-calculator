@@ -9,23 +9,22 @@ export interface KeyTip {
 }
 
 /**
- * Typing one person's month with the number pad alone. Every line here follows
- * TimeField and timeEntryRules: change them together.
+ * Typing one person's month with the number keys alone, then on to the next person.
+ * Every line here follows TimeField and timeEntryRules: change them together.
  */
 export const NUMPAD_TIPS: KeyTip[] = [
-  { press: "8 . 3 0", result: "8:30. 시간, 점, 분 순서는 어느 칸에서나 통합니다." },
-  { press: "2 0 Enter", result: "20:00. 정각은 시간만 치고 Enter." },
-  { when: "빈 칸에서", press: "Enter", result: "그 달에 없는 주는 건너뜁니다." },
-  { press: "2 0 3 0", result: "20:30. 주별 칸은 점 없이 네 자리로도 됩니다." },
-  { press: "6 8 . 3 0", result: "68:30. 낮과 야간 칸은 꼭 점을 찍습니다. 점 없이는 06830." },
+  { press: "0 8 3 0", result: "8:30. 시간 두 자리, 분 두 자리를 이어서 칩니다." },
+  { press: "2 0 0 0", result: "20:00. 정각도 00까지 칩니다." },
+  { when: "낮, 야간 칸", press: "0 6 8 3 0", result: "68:30. 이 두 칸만 시간이 세 자리입니다." },
+  { press: "Space", result: "다음 사람으로 넘어갑니다." },
 ];
 
-/** Moving between people and going back, still without the mouse. */
+/** Skipping and going back, a field or a person at a time. */
 export const FLOW_TIPS: KeyTip[] = [
-  { when: "다음 사람 버튼에서", press: "Enter", result: "다음 사람의 1주 칸으로 갑니다." },
-  { press: "Shift+Tab", result: "앞 칸으로 돌아가 다시 칩니다." },
-  { when: "다음 사람 버튼에서", press: "Shift+Tab", result: "추가 수당 칸으로 갑니다." },
-  { press: "Alt+↓", result: "다음 사람으로 건너뜁니다. Alt+↑는 이전 사람." },
+  { press: "Tab", result: "칸 하나를 건너뜁니다. 그 달에 없는 주에 씁니다." },
+  { press: "Shift+Tab", result: "앞 칸으로 돌아갑니다." },
+  { press: "Shift+Space", result: "이전 사람으로 돌아갑니다." },
+  { press: "Enter", result: "칸에서는 다음 칸으로 가고, 버튼에서는 버튼을 누릅니다." },
 ];
 
 const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -40,7 +39,7 @@ export const KeyTipList: React.FC<{ tips: KeyTip[]; className?: string }> = ({ t
     {tips.map((tip) => (
       <li key={`${tip.when ?? ""}${tip.press}`} className="flex flex-col gap-1 text-sm leading-snug sm:flex-row sm:items-start sm:gap-3">
         <span className="flex shrink-0 flex-wrap items-center gap-1 sm:w-[9.5rem]">
-          {tip.when && <span className="text-xs text-[#3D4943]">{tip.when}</span>}
+          {tip.when && <span className="w-full text-xs text-[#3D4943]">{tip.when}</span>}
           {tip.press.split(" ").map((chord, i) => (
             <span key={i} className="inline-flex items-center gap-0.5">
               {chord.split("+").map((key, j) => (

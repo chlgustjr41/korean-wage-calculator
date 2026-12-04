@@ -3,7 +3,7 @@ import { BasicInfo } from "../../database/component/BasicInfo";
 import { ExtraPayItem } from "../../database/component/ExtraPayItem";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import { extraPayItems } from "../../lib/wage";
-import { ExtraPaySettings } from "./ExtraPaySettings";
+import { ExtraPaySettings, RATE_STEP } from "./ExtraPaySettings";
 
 interface SettingsViewProps {
   basicInfo: BasicInfo;
@@ -35,7 +35,8 @@ const FIELDS: FieldSpec[] = [
     key: "lateNightWorkMultiplier",
     label: "야간 수당 비율",
     unit: "배",
-    step: "0.1",
+    // The same quarter steps as the rate of a 추가 수당 kind.
+    step: String(RATE_STEP),
     help: "야간 근무 한 시간에 최저 시급의 몇 배를 줄지 정합니다. 예: 1.5",
   },
   {

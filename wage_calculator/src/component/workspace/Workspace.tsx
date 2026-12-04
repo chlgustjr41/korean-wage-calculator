@@ -7,6 +7,7 @@ import { WorkerInfo } from "../../database/component/WorkerInfo";
 import { extraPayItems } from "../../lib/wage";
 import { withoutHours, withoutRemovedFields } from "../../lib/workers";
 import { HelpView } from "./HelpView";
+import { Hint } from "./Hint";
 import { RosterList, RosterView } from "./RosterList";
 import { SegmentedSwitch } from "./SegmentedSwitch";
 import { SettingsView } from "./SettingsView";
@@ -253,11 +254,12 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
             <main className="flex min-w-0 flex-1 flex-col">
               <div className="flex flex-1 flex-col gap-4 p-4 xl:p-6">
                 <div data-tour="roster-head" className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <h1 className="text-2xl font-bold">이번 달 근무표</h1>
-                    <p className="mt-1 text-sm text-[#3D4943]">
-                      사람을 고르면 시간을 입력하고, 급여가 어떻게 나왔는지 바로 볼 수 있습니다.
-                    </p>
+                    <Hint label="근무표 설명" side="bottom">
+                      사람을 고르면 오른쪽에서 시간을 입력하고, 급여가 어떻게 나왔는지 바로 볼 수 있습니다. 한 줄에는 그 사람의
+                      두 합계, 검산 결과, 받는 금액이 나옵니다.
+                    </Hint>
                   </div>
                   {workers.length > 0 && (
                     <div className="flex items-center gap-2 text-sm text-[#3D4943]">

@@ -27,8 +27,8 @@ import { SegmentedSwitch } from "./SegmentedSwitch";
 /** As many kinds as stay readable in the entry panel. */
 export const MAX_EXTRA_PAY_ITEMS = 6;
 const MAX_RATE = 10;
-/** The arrows of the rate field move in quarters: 1.25, 1.5, 1.75 ... Other values can still be typed. */
-const RATE_STEP = 0.25;
+/** The arrows of a rate field move in quarters: 1.25, 1.5, 1.75 ... Other values can still be typed. */
+export const RATE_STEP = 0.25;
 const MAX_NAME_LENGTH = 10;
 
 const EXTRA_BASE_OPTIONS = (["minimum", "worker"] as ExtraPayBase[]).map((value) => ({

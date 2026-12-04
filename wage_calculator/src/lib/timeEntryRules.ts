@@ -26,7 +26,7 @@ export const isMinuteValid = (digits: string): boolean =>
  *
  * Default rule: a segment is finished when it is full. Hours are full at
  * `maxHourDigits` digits, minutes at 2 digits. A shorter hour (for example
- * "8") is finished by typing ":" or "." or by pressing Space or Enter.
+ * "8") is finished by pressing Enter or Tab; the tips teach typing it in full ("08").
  */
 export function isSegmentComplete({ segment, digits, maxHourDigits }: SegmentState): boolean {
   if (segment === "minute") return digits.length === 2;

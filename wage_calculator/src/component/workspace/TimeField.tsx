@@ -10,6 +10,11 @@ interface TimeFieldProps {
   label: string;
   /** shown after the label and never cut short, for example "×1.5" */
   labelSuffix?: string;
+  /**
+   * a small note beside the label that takes no room, for example "×1.5":
+   * the label stays in the middle of the field and the note hangs to its right
+   */
+  labelAside?: string;
   /** stored value: "" or "HH:MM" */
   value: string;
   maxHourDigits?: number;
@@ -24,6 +29,8 @@ interface TimeFieldProps {
   /** move the cursor to the field after / before this one */
   onNext(): void;
   onPrev(): void;
+  /** Space: leave this person for the next one (1), or with Shift for the one before (-1) */
+  onSkipWorker?(direction: 1 | -1): void;
   /** the hour input, so the panel can send the cursor here */
   hourRef?: (el: HTMLInputElement | null) => void;
 }
@@ -52,6 +59,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
   id,
   label,
   labelSuffix,
+  labelAside,
   value,
   maxHourDigits = 2,
   tone = "week",
@@ -61,6 +69,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
   onCommit,
   onNext,
   onPrev,
+  onSkipWorker,
   hourRef,
 }) => {
   const [initialHour, initialMinute] = splitValue(value);
@@ -137,12 +146,17 @@ export const TimeField: React.FC<TimeFieldProps> = ({
   };
 
   const onKeyDown = (segment: "hour" | "minute") => (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" || e.key === " ") {
-      // Space and Enter finish the field; Shift+Space goes back, as in the original dialog.
+    if (e.key === " ") {
+      // Space leaves the whole person: what is typed here is kept first, then on to the next one
+      // (with Shift, back to the one before). A wrong minute stays to be fixed.
       e.preventDefault();
-      if (!commit()) return;
-      if (e.key === " " && e.shiftKey) onPrev();
-      else onNext();
+      if (commit()) onSkipWorker?.(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (e.key === "Enter") {
+      // Enter finishes a field that is not full, for example "8" becomes 8:00.
+      e.preventDefault();
+      if (commit()) onNext();
       return;
     }
     if (segment === "hour" && (e.key === ":" || e.key === "." || e.key === ",")) {
@@ -172,7 +186,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
     }
   };
 
-  const fullLabel = labelSuffix ? `${label} ${labelSuffix}` : label;
+  const fullLabel = [label, labelSuffix, labelAside].filter(Boolean).join(" ");
 
   const inputClass =
     "h-full min-w-0 bg-transparent text-center text-[16px] outline-none placeholder:text-[#6B7770]";
@@ -200,7 +214,8 @@ export const TimeField: React.FC<TimeFieldProps> = ({
           inputMode="decimal"
           enterKeyHint="next"
           autoComplete="off"
-          placeholder="0"
+          // As many zeros as the hours take, so the field itself shows how many digits to type.
+          placeholder={"0".repeat(maxHourDigits)}
           aria-label={`${fullLabel} 시간`}
           value={hour}
           onChange={onHourChange}
@@ -236,7 +251,12 @@ export const TimeField: React.FC<TimeFieldProps> = ({
         title={fullLabel}
         className="flex min-w-0 justify-center gap-1 text-xs font-medium leading-4 text-[#3D4943]"
       >
-        <span className="truncate">{label}</span>
+        <span className="relative flex min-w-0">
+          <span className="truncate">{label}</span>
+          {labelAside && (
+            <span className="absolute left-full top-0 ml-1 whitespace-nowrap text-[11px] font-normal">{labelAside}</span>
+          )}
+        </span>
         {labelSuffix && <span className="shrink-0">{labelSuffix}</span>}
       </label>
       {field}

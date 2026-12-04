@@ -136,8 +136,9 @@ const faqs = (basicInfo: BasicInfo): Faq[] => [
     q: "시간은 어떻게 적나요? 분은 몇 분 단위인가요?",
     a: [
       "시간과 분을 숫자로 적습니다. 8시간 30분은 8:30입니다. 분은 0부터 60까지 아무 값이나 넣을 수 있습니다.",
-      "시간, 점, 분 순서로 치면 됩니다. 8.30이라고 치면 8:30이 되고 다음 칸으로 넘어갑니다. 정각은 8 다음에 Enter를 누르면 8:00이 됩니다.",
-      "주별 칸은 0830처럼 네 자리를 이어 쳐도 됩니다. 낮과 야간 칸은 시간이 세 자리까지 들어가므로 68.30처럼 점을 찍으세요.",
+      "숫자만 이어서 칩니다. 시간 두 자리와 분 두 자리를 채우면 다음 칸으로 넘어갑니다. 8시간 30분은 0830, 20시간은 2000입니다.",
+      "낮과 야간 칸은 한 달 합계라 시간이 세 자리입니다. 68시간 30분은 06830으로 칩니다.",
+      "칸을 건너뛰려면 Tab, 다음 사람으로 가려면 Space를 누르세요.",
     ],
   },
   {
@@ -418,11 +419,11 @@ export const HelpView: React.FC<HelpViewProps> = ({ basicInfo, onStartTour, onOp
           <ol className="flex flex-col gap-3 text-[15px] leading-relaxed">
             {[
               ["명단에서 사람을 고릅니다.", "오른쪽에 그 사람의 입력 칸과 급여 명세가 열립니다."],
-              ["주별 합계 여섯 칸을 채웁니다.", "그 달에 없는 주는 비워 둡니다. 주휴 수당이 붙는 주에는 칸 아래에 '주휴'가 표시됩니다."],
+              ["주별 합계 여섯 칸을 채웁니다.", "그 달에 없는 주는 Tab으로 건너뜁니다. 주휴 수당이 붙는 주에는 칸 아래에 '주휴'가 표시됩니다."],
               ["낮과 야간 합계를 채웁니다.", "같은 시간을 낮과 야간으로 나눠 더한 값입니다."],
               ["두 합계가 같은지 봅니다.", "초록색이면 맞게 더한 것이고, 주황색이면 차이만큼 다시 더해 봐야 합니다."],
               ["추가 수당이 있으면 종류별 한 달 합계를 넣습니다.", "대부분의 사람은 비워 둡니다. 칸 아래 스위치로 이 사람의 기준 시급을 고를 수 있습니다."],
-              ["다음 사람으로 넘어갑니다.", "모두 끝나면 근무표 아래에서 엑셀로 내려받습니다."],
+              ["Space로 다음 사람으로 넘어갑니다.", "모두 끝나면 근무표 아래에서 엑셀로 내려받습니다."],
             ].map(([title, text], i) => (
               <li key={title} className="flex gap-3">
                 <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#14301C] text-sm font-bold">
@@ -437,31 +438,31 @@ export const HelpView: React.FC<HelpViewProps> = ({ basicInfo, onStartTour, onOp
         </div>
 
         <div className={`${card} mt-3`}>
-          <h3 className="font-bold">숫자 키패드만으로 빠르게 입력하기</h3>
+          <h3 className="font-bold">숫자만으로 빠르게 입력하기</h3>
           <p className="mt-1 text-sm leading-relaxed text-[#3D4943]">
-            명단에서 첫 사람을 누른 다음에는 숫자, 점, Enter만으로 스무 명이 넘는 근무표도 끝낼 수 있습니다. 한 사람은 여섯
-            주, 낮, 야간, Enter 순서입니다.
+            명단에서 첫 사람을 누른 다음에는 숫자와 Space만으로 스무 명이 넘는 근무표도 끝낼 수 있습니다. 한 사람은 여섯 주,
+            낮, 야간, Space 순서입니다. 칸이 차면 커서가 저절로 다음 칸으로 넘어갑니다.
           </p>
           <div className="mt-3 grid gap-x-6 gap-y-4 lg:grid-cols-2">
             <div>
-              <h4 className="mb-2 text-sm font-bold">한 칸 채우기</h4>
+              <h4 className="mb-2 text-sm font-bold">시간 치기와 다음 사람</h4>
               <KeyTipList tips={NUMPAD_TIPS} />
             </div>
             <div>
-              <h4 className="mb-2 text-sm font-bold">사람 사이를 오가기</h4>
+              <h4 className="mb-2 text-sm font-bold">건너뛰기와 돌아가기</h4>
               <KeyTipList tips={FLOW_TIPS} />
             </div>
           </div>
           <p className="mt-3 rounded-md bg-[#F4F6F4] px-3 py-2 text-sm leading-relaxed text-[#26332B]">
-            점은 소수점이 아니라 시간과 분 사이의 점입니다. 8.30은 8시간 30분이고, 5분은 05로 칩니다. 분이 60을 넘으면 칸이
-            빨갛게 흔들리고 넘어가지 않습니다.
+            칸은 자릿수를 다 채워야 넘어갑니다. 8시간은 08, 5분은 05처럼 앞에 0을 붙이세요. 빈 칸의 흐린 0이 쳐야 할
+            자릿수입니다. 분이 60을 넘으면 칸이 빨갛게 흔들리고 넘어가지 않습니다.
           </p>
         </div>
 
         <div className={`${card} mt-3`}>
           <h3 className="font-bold">쓸 수 있는 키 모두 보기</h3>
           <p className="mt-1 text-sm leading-relaxed text-[#3D4943]">
-            키패드가 없는 노트북에서는 Space와 Tab을 같이 쓰면 편합니다.
+            숫자, Tab, Space 세 가지가 기본입니다. Enter는 여느 화면처럼 쓸 수 있습니다.
           </p>
           <table className="mt-3 w-full text-sm">
             <caption className="sr-only">근무표에서 쓰는 키</caption>
@@ -479,14 +480,13 @@ export const HelpView: React.FC<HelpViewProps> = ({ basicInfo, onStartTour, onOp
               {(
                 [
                   [<>숫자 이어 치기 (예: 0830)</>, "주별 칸에 8:30이 입력되고 다음 칸으로 넘어갑니다. 낮과 야간 칸은 06830."],
-                  [<><Key>Space</Key> 또는 <Key>Enter</Key></>, "칸을 끝내고 다음 칸으로 갑니다. 8 다음에 누르면 8:00."],
-                  [<><Key>.</Key> 또는 <Key>:</Key></>, "시간에서 분으로 넘어갑니다."],
+                  [<><Key>Tab</Key></>, "칸 하나를 건너뜁니다."],
+                  [<><Key>Shift</Key> + <Key>Tab</Key></>, "앞 칸으로 돌아갑니다."],
+                  [<><Key>Space</Key></>, "다음 사람의 첫 칸으로 갑니다. 치던 칸의 내용은 저장됩니다. 마지막 사람에서는 급여 결과 버튼으로 갑니다."],
+                  [<><Key>Shift</Key> + <Key>Space</Key></>, "이전 사람으로 돌아갑니다."],
+                  [<><Key>Enter</Key></>, "칸에서는 칸을 끝내고 다음 칸으로 갑니다. 버튼에서는 그 버튼을 누릅니다."],
                   [<>분 칸이 비었을 때 <Key>Backspace</Key></>, "시간으로 돌아갑니다."],
-                  [<><Key>Tab</Key></>, "칸을 건너뜁니다."],
-                  [<><Key>Shift</Key> + <Key>Tab</Key>, <Key>Shift</Key> + <Key>Space</Key></>, "앞 칸으로 돌아갑니다."],
-                  [<>다음 사람 버튼에서 <Key>Enter</Key></>, "다음 사람의 첫 칸으로 갑니다."],
-                  [<>다음 사람 버튼에서 <Key>Shift</Key> + <Key>Tab</Key></>, "추가 수당 칸으로 갑니다."],
-                  [<><Key>Alt</Key> + <Key>↓</Key> / <Key>↑</Key></>, "다음 사람, 이전 사람으로 바로 갑니다."],
+                  [<>야간 칸에서 <Key>Tab</Key></>, "추가 수당 칸으로 갑니다. 숫자를 다 채워 넘어가면 추가 수당 칸은 건너뜁니다."],
                 ] as [React.ReactNode, string][]
               ).map(([keys, text], i) => (
                 <tr key={i}>
