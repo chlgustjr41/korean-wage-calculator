@@ -20,6 +20,11 @@ import { useState } from "react";
 import writeXlsxFile from "write-excel-file";
 import { useBasicInfo } from "../../database/dataHook/useBasicInfo";
 import { useWorkerInfo } from "../../database/dataHook/useWorkerInfo";
+import { extraPayTotal, TOTAL_PAY_LABEL } from "../../lib/wage";
+
+// Widths of the result table. Five amount columns have to fit in the dialog.
+const VALUE_COLUMN_WIDTH = 170;
+const NOTE_COLUMN_WIDTH = 110;
 
 const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
   const { data: basicInfo } = useBasicInfo()
@@ -29,6 +34,7 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
     holidayWageHour: true,
     wage: true,
     holidayWage: true,
+    extraWage: true,
     totalWage: true,
     note: true,
   });
@@ -102,10 +108,22 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
 
       checkedCount++;
     }
-    if (calculatedListDisplay.totalWage) {
+    if (calculatedListDisplay.extraWage) {
       columns.push({ width: 15 });
       header_row.push({
-        value: "월급 + 주휴 수당",
+        value: "추가 수당",
+        fontWeight: "bold",
+        align: "center",
+        borderColor: "#C0C0C0",
+        borderStyle: "thin",
+      });
+
+      checkedCount++;
+    }
+    if (calculatedListDisplay.totalWage) {
+      columns.push({ width: 24 });
+      header_row.push({
+        value: TOTAL_PAY_LABEL,
         fontWeight: "bold",
         align: "center",
         borderColor: "#C0C0C0",
@@ -174,9 +192,18 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
           borderStyle: "thin",
         });
       }
+      if (calculatedListDisplay.extraWage) {
+        list_row.push({
+          value: calculateExtraPay(i),
+          align: "right",
+          format: "#,##0",
+          borderColor: "#C0C0C0",
+          borderStyle: "thin",
+        });
+      }
       if (calculatedListDisplay.totalWage) {
         list_row.push({
-          value: calculateDayNightWage(i) + calculateTotalholidayAllowance(i),
+          value: calculateDayNightWage(i) + calculateTotalholidayAllowance(i) + calculateExtraPay(i),
           align: "right",
           format: "#,##0",
           borderColor: "#C0C0C0",
@@ -199,10 +226,10 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
     for (let i = 0; i < checkedCount - 1; i++) spacing.push({});
     data.push([...spacing, {}]);
 
-    // Total Wage of all workers - condition: displayed only if total wage is checked or both of wage and holiday wage are checked
+    // Total Wage of all workers - condition: displayed only if total wage is checked or all of its parts are checked
     if (
       calculatedListDisplay.totalWage ||
-      (calculatedListDisplay.wage && calculatedListDisplay.holidayWage)
+      (calculatedListDisplay.wage && calculatedListDisplay.holidayWage && calculatedListDisplay.extraWage)
     ) {
       data.push([
         ...spacing,
@@ -298,12 +325,20 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
     return calculateTotalholidayAllowanceTime(workerIndex) * basicInfo.minimumWage;
   }, [basicInfo]);
 
+  // 추가 수당 (for now only 공휴일 추가 수당), the same formula as the new screen.
+  const calculateExtraPay = useCallback((workerIndex: number): number => {
+    if (!workers) return -1
+    if (!basicInfo) return -1
+
+    return extraPayTotal(workers[workerIndex], basicInfo);
+  }, [workers, basicInfo]);
+
   const calculateTotalWage = useCallback((): number => {
     if (!workers) return -1
 
     let totalWage: number = 0;
     workers.forEach((worker, i) => {
-      totalWage += calculateDayNightWage(i) + calculateTotalholidayAllowance(i);
+      totalWage += calculateDayNightWage(i) + calculateTotalholidayAllowance(i) + calculateExtraPay(i);
     });
 
     return totalWage;
@@ -349,8 +384,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
 
               {/* 평균 주휴 수당 시간 칸 */}
               <Box
-                width={202}
-                minWidth={202}
+                width={VALUE_COLUMN_WIDTH + 2}
+                minWidth={VALUE_COLUMN_WIDTH + 2}
                 display="flex"
                 justifyContent="center"
               >
@@ -362,8 +397,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
               </Box>
               {/* 월급 칸 */}
               <Box
-                width={202}
-                minWidth={202}
+                width={VALUE_COLUMN_WIDTH + 2}
+                minWidth={VALUE_COLUMN_WIDTH + 2}
                 display="flex"
                 justifyContent="center"
               >
@@ -375,8 +410,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
               </Box>
               {/* 주휴 수당 칸 */}
               <Box
-                width={202}
-                minWidth={202}
+                width={VALUE_COLUMN_WIDTH + 2}
+                minWidth={VALUE_COLUMN_WIDTH + 2}
                 display="flex"
                 justifyContent="center"
               >
@@ -386,10 +421,23 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                   name="holidayWage"
                 />
               </Box>
-              {/* 월급 + 주휴 수당 칸 */}
+              {/* 추가 수당 칸 */}
               <Box
-                width={202}
-                minWidth={202}
+                width={VALUE_COLUMN_WIDTH + 2}
+                minWidth={VALUE_COLUMN_WIDTH + 2}
+                display="flex"
+                justifyContent="center"
+              >
+                <Checkbox
+                  checked={calculatedListDisplay.extraWage}
+                  onChange={onChecklistChange}
+                  name="extraWage"
+                />
+              </Box>
+              {/* 월급 + 주휴 + 추가 수당 칸 */}
+              <Box
+                width={VALUE_COLUMN_WIDTH + 2}
+                minWidth={VALUE_COLUMN_WIDTH + 2}
                 display="flex"
                 justifyContent="center"
               >
@@ -401,8 +449,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
               </Box>
               {/* 비고 칸 */}
               <Box
-                width={152}
-                minWidth={152}
+                width={NOTE_COLUMN_WIDTH + 2}
+                minWidth={NOTE_COLUMN_WIDTH + 2}
                 display="flex"
                 justifyContent="center"
               >
@@ -430,8 +478,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
               </Box>
               {/* 평균 주휴 수당 시간 */}
               <Box
-                width={200}
-                minWidth={200}
+                width={VALUE_COLUMN_WIDTH}
+                minWidth={VALUE_COLUMN_WIDTH}
                 // bgcolor={theme.palette.background.paper}
                 bgcolor="white"
                 border={1}
@@ -442,8 +490,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
               </Box>
               {/* 월급 */}
               <Box
-                width={200}
-                minWidth={200}
+                width={VALUE_COLUMN_WIDTH}
+                minWidth={VALUE_COLUMN_WIDTH}
                 // bgcolor={theme.palette.background.paper}
                 bgcolor="white"
                 border={1}
@@ -454,8 +502,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
               </Box>
               {/* 주휴 수당 */}
               <Box
-                width={200}
-                minWidth={200}
+                width={VALUE_COLUMN_WIDTH}
+                minWidth={VALUE_COLUMN_WIDTH}
                 // bgcolor={theme.palette.background.paper}
                 bgcolor="white"
                 border={1}
@@ -464,22 +512,34 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                   주휴 수당
                 </Typography>
               </Box>
-              {/* 월급 + 주휴 수당 */}
+              {/* 추가 수당 (공휴일 추가 수당) */}
               <Box
-                width={200}
-                minWidth={200}
+                width={VALUE_COLUMN_WIDTH}
+                minWidth={VALUE_COLUMN_WIDTH}
                 // bgcolor={theme.palette.background.paper}
                 bgcolor="white"
                 border={1}
               >
                 <Typography variant="h6" align="center" fontWeight="bold">
-                  월급 + 주휴 수당
+                  추가 수당
+                </Typography>
+              </Box>
+              {/* 월급 + 주휴 + 추가 수당 */}
+              <Box
+                width={VALUE_COLUMN_WIDTH}
+                minWidth={VALUE_COLUMN_WIDTH}
+                // bgcolor={theme.palette.background.paper}
+                bgcolor="white"
+                border={1}
+              >
+                <Typography variant="h6" align="center" fontWeight="bold" fontSize={17} lineHeight="32px" noWrap>
+                  {TOTAL_PAY_LABEL}
                 </Typography>
               </Box>
               {/* 비고 */}
               <Box
-                width={150}
-                minWidth={150}
+                width={NOTE_COLUMN_WIDTH}
+                minWidth={NOTE_COLUMN_WIDTH}
                 // bgcolor={theme.palette.background.paper}
                 bgcolor="white"
                 border={1}
@@ -529,8 +589,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                       display="flex"
                       flexDirection="column"
                       justifyContent="center"
-                      width={200}
-                      minWidth={200}
+                      width={VALUE_COLUMN_WIDTH}
+                      minWidth={VALUE_COLUMN_WIDTH}
                       // bgcolor={theme.palette.background.default}
                       bgcolor="white"
                       border={1}
@@ -546,8 +606,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                       display="flex"
                       flexDirection="column"
                       justifyContent="center"
-                      width={200}
-                      minWidth={200}
+                      width={VALUE_COLUMN_WIDTH}
+                      minWidth={VALUE_COLUMN_WIDTH}
                       // bgcolor={theme.palette.background.default}
                       bgcolor="white"
                       border={1}
@@ -563,8 +623,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                       display="flex"
                       flexDirection="column"
                       justifyContent="center"
-                      width={200}
-                      minWidth={200}
+                      width={VALUE_COLUMN_WIDTH}
+                      minWidth={VALUE_COLUMN_WIDTH}
                       // bgcolor={theme.palette.background.default}
                       bgcolor="white"
                       border={1}
@@ -574,14 +634,31 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                       </Typography>
                     </Box>
                   </Box>
-                  {/* 월급 + 주휴 수당 */}
+                  {/* 추가 수당 */}
                   <Box display="flex">
                     <Box
                       display="flex"
                       flexDirection="column"
                       justifyContent="center"
-                      width={200}
-                      minWidth={200}
+                      width={VALUE_COLUMN_WIDTH}
+                      minWidth={VALUE_COLUMN_WIDTH}
+                      // bgcolor={theme.palette.background.default}
+                      bgcolor="white"
+                      border={1}
+                    >
+                      <Typography variant="h6" align="center">
+                        {calculateExtraPay(i).toFixed(2)} 원
+                      </Typography>
+                    </Box>
+                  </Box>
+                  {/* 월급 + 주휴 + 추가 수당 */}
+                  <Box display="flex">
+                    <Box
+                      display="flex"
+                      flexDirection="column"
+                      justifyContent="center"
+                      width={VALUE_COLUMN_WIDTH}
+                      minWidth={VALUE_COLUMN_WIDTH}
                       // bgcolor={theme.palette.background.default}
                       bgcolor="white"
                       border={1}
@@ -589,7 +666,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                       <Typography variant="h6" align="center">
                         {(
                           calculateDayNightWage(i) +
-                          calculateTotalholidayAllowance(i)
+                          calculateTotalholidayAllowance(i) +
+                          calculateExtraPay(i)
                         ).toFixed(2)}{" "}
                         원
                       </Typography>
@@ -599,8 +677,8 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                   {/* 비고 */}
                   <Box
                     display="flex"
-                    width={150}
-                    minWidth={150}
+                    width={NOTE_COLUMN_WIDTH}
+                    minWidth={NOTE_COLUMN_WIDTH}
                     // bgcolor={theme.palette.background.default}
                     bgcolor="white"
                     border={1}

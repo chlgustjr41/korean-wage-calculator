@@ -1,0 +1,300 @@
+import * as React from "react";
+import { signOut } from "firebase/auth";
+import { ClipboardList, History, LogOut, Settings, Users } from "lucide-react";
+import { auth } from "../../database/authentication/firebaseAuthentifcation";
+import { WorkerInfo } from "../../database/component/WorkerInfo";
+import { EMPTY_DAY_NIGHT_HOURS, EMPTY_HOLIDAY_HOUR, EMPTY_WEEKLY_HOURS } from "../../lib/wage";
+import { RosterList } from "./RosterList";
+import { SettingsView } from "./SettingsView";
+import { SummaryBar } from "./SummaryBar";
+import { usePanelResize } from "./usePanelResize";
+import { useWorkspaceData } from "./useWorkspaceData";
+import { WorkerEntryPanel } from "./WorkerEntryPanel";
+import { WorkersView } from "./WorkersView";
+
+type View = "sheet" | "workers" | "settings";
+
+interface WorkspaceProps {
+  /** back to the original screens */
+  onSwitchToClassic(): void;
+}
+
+const NAV: { view: View; label: string; icon: React.ReactNode }[] = [
+  { view: "sheet", label: "근무표", icon: <ClipboardList aria-hidden="true" className="h-5 w-5" /> },
+  { view: "workers", label: "아르바이트생", icon: <Users aria-hidden="true" className="h-5 w-5" /> },
+  { view: "settings", label: "기본 설정", icon: <Settings aria-hidden="true" className="h-5 w-5" /> },
+];
+
+const isDesktop = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(min-width: 1024px)").matches;
+
+const logout = () => signOut(auth).then(() => (window.location.href = "/"));
+
+/**
+ * The v1.1 screen: roster in the middle, the selected worker's entry and pay slip beside it.
+ * Same data and formulas as the original screens, which stay available through the toggle.
+ */
+export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
+  const { basicInfo, workers, loading, saving, saveWorkers, saveBasicInfo } = useWorkspaceData();
+  const [view, setView] = React.useState<View>("sheet");
+  const [selected, setSelected] = React.useState(0);
+  const [entryOpen, setEntryOpen] = React.useState(false);
+  const [focusToken, setFocusToken] = React.useState(0);
+  const resultButton = React.useRef<HTMLButtonElement>(null);
+  const entryPanel = React.useRef<HTMLElement>(null);
+  const { resizing, handleProps, panelStyle } = usePanelResize(entryPanel);
+
+  const current = Math.min(selected, Math.max(0, workers.length - 1));
+  const worker: WorkerInfo | undefined = workers[current];
+
+  const selectWorker = (index: number, moveCursor: boolean) => {
+    setSelected(index);
+    setEntryOpen(true);
+    if (moveCursor) setFocusToken((token) => token + 1);
+  };
+
+  const updateWorker = (next: WorkerInfo) => saveWorkers(workers.map((w, i) => (i === current ? next : w)));
+
+  const resetSchedule = () =>
+    saveWorkers(
+      workers.map((w) => ({
+        ...w,
+        weeklyHours: [...EMPTY_WEEKLY_HOURS],
+        dayNightHours: [...EMPTY_DAY_NIGHT_HOURS],
+        holidayHour: [...EMPTY_HOLIDAY_HOUR],
+      }))
+    );
+
+  const finish = () => {
+    setEntryOpen(false);
+    // Wait for the roster to be visible again on small screens before moving the cursor.
+    window.setTimeout(() => resultButton.current?.focus(), 50);
+  };
+
+  const settingsMissing = !loading && basicInfo.minimumWage === 0;
+
+  const classicButton = (className: string) => (
+    <button type="button" onClick={onSwitchToClassic} className={className}>
+      <History aria-hidden="true" className="h-4 w-4" />
+      기존 화면
+    </button>
+  );
+
+  return (
+    <div
+      className={`ws-root flex min-h-screen flex-col bg-[#EEF1EE] text-[#1C2321] lg:flex-row ${
+        resizing ? "cursor-col-resize select-none" : ""
+      }`}
+    >
+      {/* Side menu on wide screens */}
+      <nav
+        aria-label="메뉴"
+        className="sticky top-0 hidden h-screen w-[200px] shrink-0 flex-col gap-1 bg-[#14301C] px-3.5 py-5 text-white lg:flex"
+      >
+        <span className="px-2.5 pb-4 text-[19px] font-bold">급여 계산기</span>
+        {NAV.map((item) => (
+          <button
+            key={item.view}
+            type="button"
+            aria-current={view === item.view ? "page" : undefined}
+            onClick={() => setView(item.view)}
+            className={`flex h-12 items-center gap-2.5 rounded-lg px-3 text-left transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+              view === item.view ? "bg-white font-bold text-[#14301C]" : "text-[#E3EDE5] hover:bg-[#1F4429]"
+            }`}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
+        <div className="mt-4 border-t border-[#3F5A47] px-2.5 pt-3 text-[13px] leading-7 text-[#E3EDE5]">
+          <div className="font-semibold text-white">현재 계산 기준</div>
+          <div>최저 시급 {basicInfo.minimumWage.toLocaleString("ko-KR")}원</div>
+          <div>야간 수당 {basicInfo.lateNightWorkMultiplier}배</div>
+          <div>주휴 수당 주 {basicInfo.holidayAllowanceMinimumWorkTime}시간 이상</div>
+          <div>주 근무 {basicInfo.weeklyWorkingDays}일</div>
+        </div>
+        <span className="flex-1" />
+        <span
+          aria-live="polite"
+          className={`px-2.5 text-xs text-[#E3EDE5] transition-opacity duration-300 ${saving ? "opacity-100" : "opacity-60"}`}
+        >
+          {saving ? "저장하는 중" : "변경 내용은 자동으로 저장됩니다"}
+        </span>
+        {classicButton(
+          "flex h-11 items-center justify-center gap-2 rounded-md border border-[#7E9A86] text-sm transition-colors hover:bg-[#1F4429] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        )}
+        <button
+          type="button"
+          onClick={logout}
+          className="flex h-11 items-center justify-center gap-2 rounded-md border border-[#7E9A86] text-sm transition-colors hover:bg-[#1F4429] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <LogOut aria-hidden="true" className="h-4 w-4" />
+          로그아웃
+        </button>
+      </nav>
+
+      {/* Top bar on small screens */}
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 bg-[#14301C] px-4 text-white lg:hidden">
+        <span className="mr-auto text-lg font-bold">급여 계산기</span>
+        {classicButton(
+          "flex h-10 items-center gap-1.5 rounded-md border border-[#7E9A86] px-2.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        )}
+        <button
+          type="button"
+          onClick={logout}
+          aria-label="로그아웃"
+          className="flex h-10 w-10 items-center justify-center rounded-md border border-[#7E9A86] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <LogOut aria-hidden="true" className="h-4 w-4" />
+        </button>
+      </header>
+
+      <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
+        {loading ? (
+          <div className="flex flex-col gap-3 p-6" aria-busy="true" aria-label="불러오는 중">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-14 animate-pulse rounded-lg bg-white" />
+            ))}
+          </div>
+        ) : view === "settings" ? (
+          <SettingsView basicInfo={basicInfo} onChange={saveBasicInfo} />
+        ) : view === "workers" ? (
+          <WorkersView workers={workers} minimumWage={basicInfo.minimumWage} onChange={saveWorkers} />
+        ) : (
+          <div className="flex min-w-0 flex-1 duration-200 animate-in fade-in">
+            <main className="flex min-w-0 flex-1 flex-col">
+              <div className="flex flex-1 flex-col gap-4 p-4 xl:p-6">
+                <div>
+                  <h1 className="text-2xl font-bold">이번 달 근무표</h1>
+                  <p className="mt-1 text-sm text-[#3D4943]">
+                    사람을 고르면 시간을 입력하고, 급여가 어떻게 나왔는지 바로 볼 수 있습니다.
+                  </p>
+                </div>
+
+                {settingsMissing && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-[#9A3412] bg-[#FFEDD5] px-4 py-3 text-[#7C2D12] duration-300 animate-in fade-in slide-in-from-top-2"
+                  >
+                    <span className="min-w-0 flex-1 basis-64">
+                      최저 시급이 0원입니다. 기본 설정을 먼저 입력해야 급여가 계산됩니다.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setView("settings")}
+                      className="h-11 rounded-md bg-[#9A3412] px-4 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321]"
+                    >
+                      기본 설정 열기
+                    </button>
+                  </div>
+                )}
+
+                {workers.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#8A968E] bg-white p-8 text-center">
+                    <p className="font-semibold">아직 등록된 아르바이트생이 없습니다.</p>
+                    <p className="mt-1 text-sm text-[#3D4943]">사람을 추가하면 여기에서 근무 시간을 입력할 수 있습니다.</p>
+                    <button
+                      type="button"
+                      onClick={() => setView("workers")}
+                      className="mt-4 h-12 rounded-lg bg-[#0B6B25] px-5 font-bold text-white transition-colors hover:bg-[#095A1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321]"
+                    >
+                      아르바이트생 추가하러 가기
+                    </button>
+                  </div>
+                ) : (
+                  <section className="rounded-xl border border-[#C9D1CB] bg-white p-3">
+                    <RosterList
+                      workers={workers}
+                      basicInfo={basicInfo}
+                      selected={current}
+                      onSelect={(index) => selectWorker(index, isDesktop())}
+                    />
+                  </section>
+                )}
+              </div>
+
+              {workers.length > 0 && (
+                <div className="sticky bottom-16 z-20 lg:bottom-0">
+                  <SummaryBar
+                    workers={workers}
+                    basicInfo={basicInfo}
+                    onReset={resetSchedule}
+                    resultButtonRef={resultButton}
+                  />
+                </div>
+              )}
+            </main>
+
+            {worker && (
+              // The panel's left edge: drag it, or focus it and use the arrow keys.
+              <div
+                {...handleProps}
+                className="group sticky top-0 z-10 hidden h-screen w-2.5 shrink-0 cursor-col-resize touch-none items-center justify-center border-l border-[#C9D1CB] bg-white outline-none lg:flex"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1 rounded-full transition-all duration-150 ${
+                    resizing
+                      ? "h-24 bg-[#0B6B25]"
+                      : "h-10 bg-[#AEB8B1] group-hover:h-24 group-hover:bg-[#0B6B25] group-focus-visible:h-24 group-focus-visible:bg-[#0B6B25]"
+                  }`}
+                />
+              </div>
+            )}
+
+            {worker && (
+              <aside
+                ref={entryPanel}
+                aria-label="선택한 사람의 근무 시간"
+                style={panelStyle}
+                className={`ws-entry ${
+                  entryOpen ? "fixed inset-0 z-40 overflow-y-auto pb-6 duration-300 animate-in slide-in-from-right" : "hidden"
+                } bg-white lg:sticky lg:top-0 lg:z-auto lg:block lg:h-screen lg:shrink-0 lg:animate-none lg:overflow-y-auto lg:pb-0 lg:transition-none`}
+              >
+                <WorkerEntryPanel
+                  worker={worker}
+                  index={current}
+                  total={workers.length}
+                  basicInfo={basicInfo}
+                  nextName={workers[current + 1]?.name}
+                  focusToken={focusToken}
+                  onChange={updateWorker}
+                  onNextWorker={() => selectWorker(Math.min(current + 1, workers.length - 1), true)}
+                  onPrevWorker={() => selectWorker(Math.max(current - 1, 0), true)}
+                  onFinish={finish}
+                  onClose={() => setEntryOpen(false)}
+                />
+              </aside>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom tabs on small screens */}
+      <nav
+        aria-label="메뉴"
+        className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 border-t border-[#AEB8B1] bg-white lg:hidden"
+      >
+        {NAV.map((item) => (
+          <button
+            key={item.view}
+            type="button"
+            aria-current={view === item.view ? "page" : undefined}
+            onClick={() => {
+              setView(item.view);
+              setEntryOpen(false);
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 text-xs transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1C2321] ${
+              view === item.view ? "font-bold text-[#0B6B25]" : "text-[#3D4943]"
+            }`}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+};

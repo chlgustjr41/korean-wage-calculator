@@ -58,3 +58,93 @@
         --chart-5: 340 75% 55%;
     }
 }
+/* v1.1 workspace */
+.ws-root,
+.ws-font {
+    font-family: "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes ws-pop {
+    0% { transform: scale(0.96); }
+    60% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+
+@keyframes ws-shake {
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+}
+
+.ws-pop { animation: ws-pop 0.28s ease-out; }
+.ws-shake { animation: ws-shake 0.3s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-root *,
+    .ws-font * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Worker entry panel: the user drags its left edge; a narrow window limits it without changing the saved width. */
+@media (min-width: 1024px) {
+    .ws-entry {
+        width: clamp(var(--ws-entry-min), var(--ws-entry-width), calc(100vw - var(--ws-entry-reserved)));
+        /* Keep the room for the scrollbar, so the fields do not jump when one appears. */
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+    }
+}
+
+/* Layout inside the panel follows the panel's own width, not the window's. */
+.ws-panel { container: ws-panel / inline-size; }
+
+/* Every row of time fields uses the same columns, so fields line up between sections. */
+.ws-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 6px;
+}
+/* 낮/야간 hours can have three digits, so these two fields get wider columns of their own. */
+.ws-daynight {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+.ws-slip-weeks { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+@container ws-panel (min-width: 384px) {
+    .ws-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .ws-daynight { grid-template-columns: 84px 84px; }
+    .ws-slip-weeks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: column;
+        column-gap: 20px;
+    }
+}
+
+/* The roster shows its two hour columns only when it has room, whatever the window size. */
+.ws-roster { container: ws-roster / inline-size; }
+/* Narrow: the check badge sits under the amount, which leaves the name its room. */
+.ws-roster-row {
+    display: grid;
+    align-items: center;
+    column-gap: 0.75rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+}
+.ws-roster-row > * { grid-row: 1 / span 2; }
+.ws-roster-row > .ws-roster-amount { grid-area: 1 / 3; }
+.ws-roster-row > .ws-roster-check { grid-area: 2 / 3; justify-self: end; }
+.ws-roster-row > .ws-roster-wide { display: none; }
+
+@container ws-roster (min-width: 560px) {
+    .ws-roster-row {
+        grid-template-columns: 1.75rem minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 6.5rem minmax(0, 1.2fr);
+    }
+    .ws-roster-row > *,
+    .ws-roster-row > .ws-roster-amount,
+    .ws-roster-row > .ws-roster-check { grid-area: auto; justify-self: stretch; }
+    .ws-roster-row > .ws-roster-wide { display: block; }
+}

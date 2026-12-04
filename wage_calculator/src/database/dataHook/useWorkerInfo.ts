@@ -1,4 +1,4 @@
-import { QueryClient, useMutation, useQuery } from "react-query"
+import { useMutation, useQuery, UseQueryOptions } from "react-query"
 import { auth } from "../authentication/firebaseAuthentifcation"
 import { pullWorkersInfo, pushWorkersInfo } from "../api/api"
 import { WorkerInfo } from "../component/WorkerInfo"
@@ -7,8 +7,8 @@ const fetchWorkerInfo = () => {
     if (!auth.currentUser) throw Error("There is no current user")
     return pullWorkersInfo(auth.currentUser.uid)
 }
-export const useWorkerInfo = () => {
-    return useQuery<WorkerInfo[]>(["workerInfo"], () => fetchWorkerInfo());
+export const useWorkerInfo = (options?: UseQueryOptions<WorkerInfo[]>) => {
+    return useQuery<WorkerInfo[]>(["workerInfo"], () => fetchWorkerInfo(), options);
 };
 
 const modifyWorkerInfo = (info: WorkerInfo[]) => {

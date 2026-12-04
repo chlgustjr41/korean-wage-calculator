@@ -2,7 +2,6 @@ import React from "react";
 
 import { Routes, Route, BrowserRouter } from "react-router-dom";
 import CalculatorPage from "./page/CalculatorPage";
-import CalculatorPageV2 from "./page/CalculatorPageV2";
 import LoginPage from "./page/LoginPage";
 import { ThemeProvider } from "@mui/material";
 import { theme } from "./theme/theme";
@@ -33,15 +32,7 @@ const App: React.FC = () => {
               path="/calculator"
               element={
                 <AuthRoute>
-                  <CalculatorPageV2 />
-                </AuthRoute>
-              }
-            />
-            <Route
-              path="/calculator/v2"
-              element={
-                <AuthRoute>
-                  <CalculatorPageV2 />
+                  <CalculatorPage />
                 </AuthRoute>
               }
             />

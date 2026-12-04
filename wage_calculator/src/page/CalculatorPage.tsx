@@ -1,26 +1,29 @@
-import react, { useState } from "react";
+import React, { useState } from "react";
+import { useQueryClient } from "react-query";
 import { theme } from "../theme/theme";
-import {
-  Box,
-  Button,
-  Divider,
-  Fade,
-  Grid,
-  Tab,
-  Tabs,
-  Typography,
-} from "@mui/material";
+import { Box, Divider, Fade, Tab, Tabs } from "@mui/material";
 import { CalculatorAppBar } from "../component/general/CalculatorAppBar";
 import TabPanel from "../component/general/TabPanel";
 
 import { MainMenuPanel } from "../component/panel/MainMenuPanel";
 import { WorkerInfoPanel } from "../component/panel/WorkerInfoPanel";
 import { WorkerScheduleInput } from "../component/panel/WorkerScheduleInput";
+import { Workspace } from "../component/workspace/Workspace";
 
-const CalculatorPage: React.FC = () => {
+type Design = "new" | "classic";
+const DESIGN_KEY = "wageCalculator.design";
+
+const readDesign = (): Design => {
+  try {
+    return window.localStorage.getItem(DESIGN_KEY) === "classic" ? "classic" : "new";
+  } catch {
+    return "new";
+  }
+};
+
+/** The original screens: three tabs for settings, workers and the timesheet. */
+const ClassicCalculator: React.FC<{ onSwitchToNew(): void }> = ({ onSwitchToNew }) => {
   const [tabIndex, setTabIndex] = useState(0);
-  const [isUserDev, setIsUserDev] = useState(false);
-  // const [currentUser, setCurrentUser] = useState(auth.currentUser);
 
   const tabPanelProps = (index: number) => {
     return {
@@ -43,7 +46,7 @@ const CalculatorPage: React.FC = () => {
       >
         <Fade in={true}>
           <Box display="flex" flexDirection="column" height="100%">
-            <CalculatorAppBar />
+            <CalculatorAppBar onSwitchDesign={onSwitchToNew} />
             <Box display="flex" height="100%">
               <Tabs
                 orientation="vertical"
@@ -84,13 +87,38 @@ const CalculatorPage: React.FC = () => {
               </TabPanel>
               <TabPanel value={tabIndex} index={2}>
                 <WorkerScheduleInput />
-                {/* <WorkerScheduleInputPanel /> */}
               </TabPanel>
             </Box>
           </Box>
         </Fade>
       </Box>
     </>
+  );
+};
+
+/**
+ * The calculator, in the v1.1 design or the original one. Both read and save
+ * the same data with the same formulas; the choice is remembered on this device.
+ */
+const CalculatorPage: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [design, setDesign] = useState<Design>(readDesign);
+
+  const switchTo = (next: Design) => {
+    try {
+      window.localStorage.setItem(DESIGN_KEY, next);
+    } catch {
+      // The choice simply is not remembered when storage is unavailable.
+    }
+    // The two designs load data separately, so the one being opened must read it again.
+    queryClient.invalidateQueries();
+    setDesign(next);
+  };
+
+  return design === "classic" ? (
+    <ClassicCalculator onSwitchToNew={() => switchTo("new")} />
+  ) : (
+    <Workspace onSwitchToClassic={() => switchTo("classic")} />
   );
 };
 
