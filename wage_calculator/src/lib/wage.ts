@@ -1,4 +1,5 @@
 import { BasicInfo } from "../database/component/BasicInfo";
+import { ExtraPayBase, ExtraPayItem } from "../database/component/ExtraPayItem";
 import { WorkerInfo } from "../database/component/WorkerInfo";
 
 /**
@@ -79,22 +80,111 @@ export const dayNightWage = (worker: WorkerInfo, basicInfo: BasicInfo): number =
 export const holidayAllowance = (worker: WorkerInfo, basicInfo: BasicInfo): number =>
   holidayAllowanceHours(worker, basicInfo) * basicInfo.minimumWage;
 
-/**
- * 공휴일 추가 수당. Public-holiday hours are paid at 1.5x, but those hours are already
- * inside the day/night totals, so only the extra part (x0.5) is added here.
- * The rate and the base wage are fixed for now; v1.2 makes them settings.
+/*
+ * 추가 수당. Some hours are paid at a multiple of an hourly wage, for example 공휴일 at 1.5 times.
+ * Those hours are already inside the day/night totals at 1 time, so only the part of the
+ * multiplier above 1 is added here: hours x base wage x (rate - 1).
  */
-export const HOLIDAY_PAY_RATE = 1.5;
-export const HOLIDAY_EXTRA_RATE = HOLIDAY_PAY_RATE - 1;
 
-export const holidayWorkHours = (worker: WorkerInfo): number => timeToHours(worker.holidayHour?.[0]);
+export const HOLIDAY_ITEM_ID = "holiday";
 
-export const holidayExtraPay = (worker: WorkerInfo, basicInfo: BasicInfo): number =>
-  holidayWorkHours(worker) * basicInfo.minimumWage * HOLIDAY_EXTRA_RATE;
+/** 공휴일 as it is until the user changes it in the settings. */
+export const DEFAULT_HOLIDAY_ITEM: ExtraPayItem = { id: HOLIDAY_ITEM_ID, name: "공휴일", rate: 1.5, base: "minimum" };
 
-/** 추가 수당 합계: every extra allowance of a worker. Only the public-holiday one exists so far. */
+/** The kinds of 추가 수당 in use. 공휴일 always exists and comes first. */
+export const extraPayItems = (basicInfo: BasicInfo): ExtraPayItem[] => {
+  // Firebase returns a list with gaps as an object, so read it either way.
+  const saved = (Object.values(basicInfo.extraPayItems ?? {}) as (ExtraPayItem | null)[]).filter(
+    (item): item is ExtraPayItem => !!item && typeof item.id === "string"
+  );
+  const holiday = saved.find((item) => item.id === HOLIDAY_ITEM_ID) ?? DEFAULT_HOLIDAY_ITEM;
+  return [holiday, ...saved.filter((item) => item.id !== HOLIDAY_ITEM_ID)];
+};
+
+/** The part of a multiplier that is paid on top: 1.5 gives 0.5. Never negative. */
+export const extraMultiplier = (item: ExtraPayItem): number => Math.max((+item.rate || 0) - 1, 0);
+
+/** A worker's monthly hours of one kind, as the stored "HH:MM" string. */
+export const extraHours = (worker: WorkerInfo, item: ExtraPayItem): string =>
+  (item.id === HOLIDAY_ITEM_ID ? worker.holidayHour?.[0] : worker.extraHours?.[item.id]) ?? "";
+
+export const withExtraHours = (worker: WorkerInfo, item: ExtraPayItem, time: string): WorkerInfo => {
+  if (item.id === HOLIDAY_ITEM_ID) return { ...worker, holidayHour: [time] };
+  const next = { ...(worker.extraHours ?? {}) };
+  if (time) next[item.id] = time;
+  else delete next[item.id];
+  return { ...worker, extraHours: next };
+};
+
+/** The base wage of one kind for this worker: the worker's own choice if there is one, else the setting. */
+export const extraBase = (worker: WorkerInfo, item: ExtraPayItem): ExtraPayBase =>
+  worker.extraBaseOverride?.[item.id] ?? item.base;
+
+export const hasExtraBaseOverride = (worker: WorkerInfo, item: ExtraPayItem): boolean =>
+  extraBase(worker, item) !== item.base;
+
+/** Only a choice that differs from the setting is stored, so a worker without one follows later setting changes. */
+export const withExtraBase = (worker: WorkerInfo, item: ExtraPayItem, base: ExtraPayBase): WorkerInfo => {
+  const next = { ...(worker.extraBaseOverride ?? {}) };
+  if (base === item.base) delete next[item.id];
+  else next[item.id] = base;
+  return { ...worker, extraBaseOverride: next };
+};
+
+export const extraBaseWage = (worker: WorkerInfo, item: ExtraPayItem, basicInfo: BasicInfo): number =>
+  extraBase(worker, item) === "worker" ? worker.wage : basicInfo.minimumWage;
+
+export const extraPay = (worker: WorkerInfo, item: ExtraPayItem, basicInfo: BasicInfo): number =>
+  timeToHours(extraHours(worker, item)) * extraBaseWage(worker, item, basicInfo) * extraMultiplier(item);
+
+/** 추가 수당 합계: every kind of one worker. */
 export const extraPayTotal = (worker: WorkerInfo, basicInfo: BasicInfo): number =>
-  holidayExtraPay(worker, basicInfo);
+  extraPayItems(basicInfo).reduce((total, item) => total + extraPay(worker, item, basicInfo), 0);
+
+/** Every kind's hours of one worker, added up. */
+export const extraHoursTotal = (worker: WorkerInfo, basicInfo: BasicInfo): number =>
+  extraPayItems(basicInfo).reduce((total, item) => total + timeToHours(extraHours(worker, item)), 0);
+
+export interface ExtraHoursCheck {
+  /** all 추가 수당 hours */
+  total: number;
+  /** the worked hours they are part of: the weekly totals */
+  limit: number;
+  /** hours above the limit, 0 when within it */
+  over: number;
+  exceeds: boolean;
+}
+
+/**
+ * 추가 수당 hours are worked hours counted a second time for their extra rate,
+ * so all kinds together can never be more than the weekly totals.
+ */
+export const checkExtraHours = (worker: WorkerInfo, basicInfo: BasicInfo): ExtraHoursCheck => {
+  const total = extraHoursTotal(worker, basicInfo);
+  const limit = weeklyTotal(worker);
+  // Compare as shown on screen, in whole minutes.
+  const over = Math.max(Math.round((total - limit) * 60) / 60, 0);
+  return { total, limit, over, exceeds: over > 0 };
+};
+
+/** For 초기화: all 추가 수당 hours gone, the worker's base wage choices kept. */
+export const withoutExtraHours = (worker: WorkerInfo): WorkerInfo => {
+  const { extraHours: _removed, ...rest } = worker;
+  return { ...rest, holidayHour: [...EMPTY_HOLIDAY_HOUR] };
+};
+
+/** For deleting a kind in the settings: its hours and base wage choice leave the worker too. */
+export const withoutExtraItem = (worker: WorkerInfo, itemId: string): WorkerInfo => {
+  const hours = { ...(worker.extraHours ?? {}) };
+  const overrides = { ...(worker.extraBaseOverride ?? {}) };
+  delete hours[itemId];
+  delete overrides[itemId];
+  return { ...worker, extraHours: hours, extraBaseOverride: overrides };
+};
+
+/** A key for a new kind that is safe in Firebase (no dots or slashes). */
+export const newExtraPayItemId = (): string =>
+  `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** Name of a worker's total, shared by the pay slip, the roster and the Excel sheet. */
 export const TOTAL_PAY_LABEL = "월급 + 주휴 + 추가 수당";

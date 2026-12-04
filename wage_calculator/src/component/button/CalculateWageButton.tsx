@@ -325,7 +325,7 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
     return calculateTotalholidayAllowanceTime(workerIndex) * basicInfo.minimumWage;
   }, [basicInfo]);
 
-  // 추가 수당 (for now only 공휴일 추가 수당), the same formula as the new screen.
+  // 추가 수당: 공휴일 and the kinds made on the new screen, summed with the same formula as there.
   const calculateExtraPay = useCallback((workerIndex: number): number => {
     if (!workers) return -1
     if (!basicInfo) return -1
@@ -512,7 +512,7 @@ const CalculateWageButton: React.FC<CalculateWageButtonProps> = () => {
                   주휴 수당
                 </Typography>
               </Box>
-              {/* 추가 수당 (공휴일 추가 수당) */}
+              {/* 추가 수당: every kind summed */}
               <Box
                 width={VALUE_COLUMN_WIDTH}
                 minWidth={VALUE_COLUMN_WIDTH}

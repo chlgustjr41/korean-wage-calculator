@@ -3,7 +3,7 @@ import { Download, RotateCcw } from "lucide-react";
 import { BasicInfo } from "../../database/component/BasicInfo";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import { ALL_EXPORT_COLUMNS, EXPORT_COLUMN_LABELS, ExportColumns, exportWageExcel } from "../../lib/excel";
-import { checkTotals, grandTotal } from "../../lib/wage";
+import { checkExtraHours, checkTotals, grandTotal } from "../../lib/wage";
 import { AnimatedWon } from "./AnimatedNumber";
 import {
   AlertDialog,
@@ -41,6 +41,7 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ workers, basicInfo, onRe
     },
     { empty: 0, match: 0, mismatch: 0 }
   );
+  const extraOver = workers.filter((worker) => checkExtraHours(worker, basicInfo).exceeds).length;
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#AEB8B1] bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(28,35,33,0.06)] lg:px-6">
@@ -48,6 +49,11 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ workers, basicInfo, onRe
         <div className="font-semibold">
           {workers.length}명 중 {counts.match}명 일치, {counts.mismatch}명 불일치, {counts.empty}명 입력 전
         </div>
+        {extraOver > 0 && (
+          <div role="alert" className="text-[13px] font-semibold text-[#B42318]">
+            {extraOver}명은 추가 수당 시간이 주별 합계보다 많습니다. 고쳐야 급여가 맞습니다.
+          </div>
+        )}
         {counts.mismatch > 0 && (
           <div className="hidden text-[13px] text-[#9A3412] sm:block">불일치한 사람은 기록지를 다시 더해 확인하세요.</div>
         )}
@@ -83,6 +89,7 @@ export const SummaryBar: React.FC<SummaryBarProps> = ({ workers, basicInfo, onRe
             <DialogDescription>
               이름은 항상 들어갑니다. 함께 넣을 열을 고르세요.
               {counts.mismatch > 0 && ` 합계가 맞지 않는 사람이 ${counts.mismatch}명 있습니다.`}
+              {extraOver > 0 && ` 추가 수당 시간이 주별 합계보다 많은 사람이 ${extraOver}명 있습니다.`}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">

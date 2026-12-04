@@ -2,16 +2,20 @@ import * as React from "react";
 import { BasicInfo } from "../../database/component/BasicInfo";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import {
+  checkExtraHours,
   dayNightWage,
   dayPay,
+  extraBase,
+  extraBaseWage,
+  extraHours,
+  extraPay,
+  extraPayItems,
   extraPayTotal,
   formatHours,
   formatWon,
-  HOLIDAY_PAY_RATE,
+  hasExtraBaseOverride,
   holidayAllowance,
   holidayAllowanceHours,
-  holidayExtraPay,
-  holidayWorkHours,
   nightPay,
   timeToHours,
   TOTAL_PAY_LABEL,
@@ -20,6 +24,7 @@ import {
   workerTotal,
 } from "../../lib/wage";
 import { AnimatedWon } from "./AnimatedNumber";
+import { BASE_WAGE_LABEL, BASE_WAGE_TONE } from "./baseWageTone";
 
 interface PaySlipProps {
   worker: WorkerInfo;
@@ -44,8 +49,9 @@ const Line: React.FC<{ left: React.ReactNode; right: React.ReactNode; strong?: b
 
 const sectionClass = "border-t border-dashed border-[#8A968E] pt-1";
 
-/** Shows every step from the typed hours to the worker's pay. Display only: nothing is typed here. */
+/** Shows every step from the typed hours to the worker's pay. Display only: nothing is typed or chosen here. */
 export const PaySlip: React.FC<PaySlipProps> = ({ worker, basicInfo }) => {
+  const extraCheck = checkExtraHours(worker, basicInfo);
   const won = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
   const weeks = worker.weeklyHours
     .map((time, i) => ({ time, week: i + 1 }))
@@ -111,10 +117,39 @@ export const PaySlip: React.FC<PaySlipProps> = ({ worker, basicInfo }) => {
         <p className="text-[13px] font-semibold leading-5">
           추가 수당 (월급에 이미 든 1배를 빼고, 배율의 나머지만 더합니다)
         </p>
-        <Line
-          left={`공휴일 ${formatHours(holidayWorkHours(worker))} × 최저 시급 ${won(basicInfo.minimumWage)} × (${HOLIDAY_PAY_RATE} − 1)`}
-          right={formatWon(holidayExtraPay(worker, basicInfo))}
-        />
+        {extraPayItems(basicInfo).map((item) => {
+          const hours = timeToHours(extraHours(worker, item));
+          return (
+            <Line
+              key={item.id}
+              muted={hours === 0}
+              left={
+                <span className="flex flex-wrap items-center gap-x-1.5">
+                  <span>
+                    {item.name} {formatHours(hours)} ×{" "}
+                    <span
+                      className={`whitespace-nowrap rounded border px-1 font-semibold ${BASE_WAGE_TONE[extraBase(worker, item)].chip}`}
+                    >
+                      {BASE_WAGE_LABEL[extraBase(worker, item)]}
+                    </span>{" "}
+                    {won(extraBaseWage(worker, item, basicInfo))} × ({item.rate} − 1)
+                  </span>
+                  {hasExtraBaseOverride(worker, item) && (
+                    <span className="whitespace-nowrap rounded-full border border-[#7A4A00] bg-[#FFF4DC] px-1.5 text-[11px] font-semibold leading-[16px] text-[#7A4A00]">
+                      이 사람만
+                    </span>
+                  )}
+                </span>
+              }
+              right={formatWon(extraPay(worker, item, basicInfo))}
+            />
+          );
+        })}
+        {extraCheck.exceeds && (
+          <p className="text-[13px] font-semibold leading-5 text-[#B42318]">
+            추가 수당 시간이 주별 합계보다 {formatHours(extraCheck.over)} 많습니다. 아래 금액은 고치기 전 값입니다.
+          </p>
+        )}
         <Line strong left="추가 수당 합계" right={<AnimatedWon amount={extraPayTotal(worker, basicInfo)} />} />
       </div>
 

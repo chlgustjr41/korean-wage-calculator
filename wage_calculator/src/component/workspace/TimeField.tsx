@@ -8,6 +8,8 @@ export type TimeFieldTone = "week" | "day" | "night" | "holiday";
 interface TimeFieldProps {
   id: string;
   label: string;
+  /** shown after the label and never cut short, for example "×1.5" */
+  labelSuffix?: string;
   /** stored value: "" or "HH:MM" */
   value: string;
   maxHourDigits?: number;
@@ -16,6 +18,8 @@ interface TimeFieldProps {
   note?: string;
   /** keep a line under the field for the note; without it, only an error shows there, over what is below */
   reserveNote?: boolean;
+  /** the value takes part in a total that is wrong */
+  error?: boolean;
   onCommit(value: string): void;
   /** move the cursor to the field after / before this one */
   onNext(): void;
@@ -47,11 +51,13 @@ const digitsOnly = (text: string, max: number) => text.replace(/\D/g, "").slice(
 export const TimeField: React.FC<TimeFieldProps> = ({
   id,
   label,
+  labelSuffix,
   value,
   maxHourDigits = 2,
   tone = "week",
   note,
   reserveNote = true,
+  error = false,
   onCommit,
   onNext,
   onPrev,
@@ -166,6 +172,8 @@ export const TimeField: React.FC<TimeFieldProps> = ({
     }
   };
 
+  const fullLabel = labelSuffix ? `${label} ${labelSuffix}` : label;
+
   const inputClass =
     "h-full min-w-0 bg-transparent text-center text-[16px] outline-none placeholder:text-[#8A968E]";
 
@@ -178,6 +186,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
           "h-11 lg:h-9",
           "focus-within:border-[#0B6B25] focus-within:ring-2 focus-within:ring-[#0B6B25]",
           toneClass[tone],
+          error && "border-solid border-[#B42318] bg-[#FDECEA] ring-1 ring-[#B42318]",
           invalid && "ws-shake border-[#B42318] ring-2 ring-[#B42318]"
         )}
       >
@@ -192,7 +201,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
           enterKeyHint="next"
           autoComplete="off"
           placeholder="0"
-          aria-label={`${label} 시간`}
+          aria-label={`${fullLabel} 시간`}
           value={hour}
           onChange={onHourChange}
           onKeyDown={onKeyDown("hour")}
@@ -208,7 +217,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
           enterKeyHint="next"
           autoComplete="off"
           placeholder="00"
-          aria-label={`${label} 분`}
+          aria-label={`${fullLabel} 분`}
           aria-invalid={invalid}
           // Tab skips a whole field; minutes are reached by typing.
           tabIndex={-1}
@@ -222,8 +231,13 @@ export const TimeField: React.FC<TimeFieldProps> = ({
 
   return (
     <div className="relative flex min-w-0 flex-col gap-0.5">
-      <label htmlFor={id} className="truncate text-center text-xs font-medium leading-4 text-[#3D4943]">
-        {label}
+      <label
+        htmlFor={id}
+        title={fullLabel}
+        className="flex min-w-0 justify-center gap-1 text-xs font-medium leading-4 text-[#3D4943]"
+      >
+        <span className="truncate">{label}</span>
+        {labelSuffix && <span className="shrink-0">{labelSuffix}</span>}
       </label>
       {field}
       {reserveNote ? (

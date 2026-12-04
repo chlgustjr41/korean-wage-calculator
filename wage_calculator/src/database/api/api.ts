@@ -89,12 +89,16 @@ export async function pullWorkersInfo(uid: string): Promise<Array<WorkerInfo>> {
 
 async function updateBasicInfo(info: BasicInfo) {
   if (auth.currentUser) {
-    set(ref(apidb, BASIC_INFO_ROUTE.replace("{uid}", auth.currentUser.uid)), {
+    // update() changes only the fields named here. The original settings screen sends just the
+    // four numbers, and must not erase the 추가 수당 kinds saved by the new screen.
+    const fields: Record<string, unknown> = {
       minimumWage: info.minimumWage,
       lateNightWorkMultiplier: info.lateNightWorkMultiplier,
       holidayAllowanceMinimumWorkTime: info.holidayAllowanceMinimumWorkTime,
       weeklyWorkingDays: info.weeklyWorkingDays,
-    });
+    };
+    if (info.extraPayItems) fields.extraPayItems = JSON.parse(JSON.stringify(info.extraPayItems));
+    update(ref(apidb, BASIC_INFO_ROUTE.replace("{uid}", auth.currentUser.uid)), fields);
   }
 }
 
@@ -109,7 +113,7 @@ async function updateWorkersInfo(info: WorkerInfo[]) {
 async function addBasicInfo(info: BasicInfo) {
   if (auth.currentUser) {
     const updates = {
-      [BASIC_INFO_ROUTE.replace("{uid}", auth.currentUser.uid)]: info
+      [BASIC_INFO_ROUTE.replace("{uid}", auth.currentUser.uid)]: JSON.parse(JSON.stringify(info))
     };
 
     update(ref(apidb), updates);

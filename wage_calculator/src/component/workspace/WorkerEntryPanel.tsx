@@ -3,14 +3,23 @@ import { ArrowLeft, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleD
 import { BasicInfo } from "../../database/component/BasicInfo";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import {
+  checkExtraHours,
   checkTotals,
   dayNightTotal,
+  extraBase,
+  extraHours,
+  extraPayItems,
   formatHours,
-  HOLIDAY_PAY_RATE,
+  hasExtraBaseOverride,
+  timeToHours,
   weekEarnsHolidayAllowance,
   weeklyTotal,
+  withExtraBase,
+  withExtraHours,
 } from "../../lib/wage";
+import { BASE_WAGE_TONE } from "./baseWageTone";
 import { PaySlip } from "./PaySlip";
+import { SegmentedSwitch } from "./SegmentedSwitch";
 import { TimeField } from "./TimeField";
 
 interface WorkerEntryPanelProps {
@@ -34,6 +43,12 @@ const WEEK_COUNT = 6;
 const DAY = WEEK_COUNT;
 const NIGHT = WEEK_COUNT + 1;
 const FIELD_COUNT = WEEK_COUNT + 2;
+
+/** Under each 추가 수당 field: which hourly wage this person's hours of that kind are paid on. */
+const BASE_CHOICES = [
+  { value: "minimum" as const, label: "최저", title: "최저 시급으로 계산", onClass: BASE_WAGE_TONE.minimum.on, offClass: BASE_WAGE_TONE.minimum.off },
+  { value: "worker" as const, label: "본인", title: "이 사람의 시급으로 계산", onClass: BASE_WAGE_TONE.worker.on, offClass: BASE_WAGE_TONE.worker.off },
+];
 
 const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <kbd className="rounded border border-[#8A968E] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#1C2321]">
@@ -86,16 +101,10 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
     onChange({ ...worker, dayNightHours });
   };
 
-  // 추가 수당 inputs. Only 공휴일 exists for now; v1.2 adds the user's own kinds to this list.
-  const extraFields = [
-    {
-      key: "holiday",
-      label: "공휴일",
-      rate: HOLIDAY_PAY_RATE,
-      value: worker.holidayHour?.[0] ?? "",
-      onCommit: (value: string) => onChange({ ...worker, holidayHour: [value] }),
-    },
-  ];
+  // 추가 수당 inputs: 공휴일 and the kinds made in 기본 설정.
+  const extraItems = extraPayItems(basicInfo);
+  // These hours are part of the worked hours, so together they cannot be more than the weekly totals.
+  const extraCheck = checkExtraHours(worker, basicInfo);
 
   const check = checkTotals(worker);
   const gap = formatHours(Math.abs(check.difference));
@@ -121,12 +130,14 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
   }[check.status];
 
   const mismatch = check.status === "mismatch";
+  // Something on this person still needs a look: the button says so and changes colour, but does not block.
+  const problem = extraCheck.exceeds ? "추가 수당 시간이 너무 많습니다." : mismatch ? "합계가 다릅니다." : "";
   const nextLabel = isLast
-    ? mismatch
-      ? "합계가 다릅니다. 그래도 급여 결과 보기"
+    ? problem
+      ? `${problem} 그래도 급여 결과 보기`
       : "마지막 사람입니다. 급여 결과 보기"
-    : mismatch
-      ? `합계가 다릅니다. 그래도 다음: ${nextName}`
+    : problem
+      ? `${problem} 그래도 다음: ${nextName}`
       : `다음 사람: ${nextName}`;
 
   const onPanelKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -237,25 +248,58 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
             추가 수당 합계
           </span>
           <span id={`extra-help-${index}`} className={groupHelp}>
-            종류별 한 달 합계 시간. 표시된 배율로 계산합니다.
+            종류별 한 달 합계 시간. 칸 아래는 기준 시급입니다.
           </span>
         </div>
-        <div className="ws-fields">
-          {extraFields.map((extra, i) => (
-            <TimeField
-              key={extra.key}
-              id={`${extra.key}-${index}`}
-              label={`${extra.label} ×${extra.rate}`}
-              tone="holiday"
-              reserveNote={false}
-              value={extra.value}
-              hourRef={(el) => (extraRefs.current[i] = el)}
-              onCommit={extra.onCommit}
-              onNext={() => (extraRefs.current[i + 1] ?? nextButton.current)?.focus()}
-              onPrev={() => (i === 0 ? focusField(NIGHT) : extraRefs.current[i - 1]?.focus())}
-            />
-          ))}
+        <div className="ws-extras">
+          {extraItems.map((item, i) => {
+            const own = hasExtraBaseOverride(worker, item);
+            return (
+              <div key={item.id} className="flex min-w-0 flex-col gap-1">
+                <TimeField
+                  id={`extra-${item.id}-${index}`}
+                  label={item.name}
+                  labelSuffix={`×${item.rate}`}
+                  tone="holiday"
+                  reserveNote={false}
+                  error={extraCheck.exceeds && timeToHours(extraHours(worker, item)) > 0}
+                  value={extraHours(worker, item)}
+                  hourRef={(el) => (extraRefs.current[i] = el)}
+                  onCommit={(value) => onChange(withExtraHours(worker, item, value))}
+                  onNext={() => (extraRefs.current[i + 1] ?? nextButton.current)?.focus()}
+                  onPrev={() => (i === 0 ? focusField(NIGHT) : extraRefs.current[i - 1]?.focus())}
+                />
+                {/* Amber when this person differs from what 기본 설정 says for the kind. */}
+                <SegmentedSwitch
+                  size="sm"
+                  fill
+                  label={`${item.name} 기준 시급${own ? ", 이 사람만 기본 설정과 다름" : ""}`}
+                  options={BASE_CHOICES}
+                  value={extraBase(worker, item)}
+                  onChange={(base) => onChange(withExtraBase(worker, item, base))}
+                  className={own ? "border-[#7A4A00] bg-[#FFF4DC] ring-1 ring-[#7A4A00]" : undefined}
+                />
+              </div>
+            );
+          })}
         </div>
+        {extraCheck.exceeds && (
+          <div
+            role="alert"
+            className="ws-pop mt-2 flex items-start gap-2.5 rounded-lg border-2 border-[#B42318] bg-[#FDECEA] px-3 py-1.5 text-[#8F1D14]"
+          >
+            <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+              <span className="whitespace-nowrap text-lg font-bold leading-6">
+                추가 수당 {formatHours(extraCheck.total)} &gt; 주별 합계 {formatHours(extraCheck.limit)}
+              </span>
+              <span className="text-xs leading-4">
+                추가 수당 시간은 일한 시간의 일부라서 주별 합계보다 많을 수 없습니다. {formatHours(extraCheck.over)}을 줄이거나
+                주별 합계를 확인하세요.
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div
@@ -289,14 +333,14 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
           onClick={isLast ? onFinish : onNextWorker}
           onKeyDown={(e) => {
             // One key back to the 추가 수당 fields, which the typing run skips (it would otherwise stop at 이전 first).
-            const lastExtra = extraRefs.current[extraFields.length - 1];
+            const lastExtra = extraRefs.current[extraItems.length - 1];
             if (e.key === "Tab" && e.shiftKey && lastExtra) {
               e.preventDefault();
               lastExtra.focus();
             }
           }}
           className={`flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-4 py-1.5 text-left font-bold leading-tight text-white transition-all duration-200 lg:min-h-[40px] ${
-            mismatch ? "bg-[#9A3412] hover:bg-[#7C2D12]" : "bg-[#0B6B25] hover:bg-[#095A1F]"
+            problem ? "bg-[#9A3412] hover:bg-[#7C2D12]" : "bg-[#0B6B25] hover:bg-[#095A1F]"
           } focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1C2321] focus-visible:ring-4 focus-visible:ring-[#9CC7A5] active:scale-[0.98]`}
         >
           <span className="min-w-0">{nextLabel}</span>

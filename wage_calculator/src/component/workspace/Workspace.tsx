@@ -3,8 +3,9 @@ import { signOut } from "firebase/auth";
 import { ClipboardList, History, LogOut, Settings, Users } from "lucide-react";
 import { auth } from "../../database/authentication/firebaseAuthentifcation";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
-import { EMPTY_DAY_NIGHT_HOURS, EMPTY_HOLIDAY_HOUR, EMPTY_WEEKLY_HOURS } from "../../lib/wage";
-import { RosterList } from "./RosterList";
+import { EMPTY_DAY_NIGHT_HOURS, EMPTY_WEEKLY_HOURS, withoutExtraHours } from "../../lib/wage";
+import { RosterList, RosterView } from "./RosterList";
+import { SegmentedSwitch } from "./SegmentedSwitch";
 import { SettingsView } from "./SettingsView";
 import { SummaryBar } from "./SummaryBar";
 import { usePanelResize } from "./usePanelResize";
@@ -30,6 +31,19 @@ const isDesktop = () =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(min-width: 1024px)").matches;
 
+const ROSTER_VIEW_KEY = "wageCalculator.rosterView";
+const ROSTER_VIEWS: { value: RosterView; label: string }[] = [
+  { value: "totals", label: "합계" },
+  { value: "inputs", label: "입력한 시간" },
+];
+const savedRosterView = (): RosterView => {
+  try {
+    return window.localStorage.getItem(ROSTER_VIEW_KEY) === "inputs" ? "inputs" : "totals";
+  } catch {
+    return "totals";
+  }
+};
+
 const logout = () => signOut(auth).then(() => (window.location.href = "/"));
 
 /**
@@ -42,6 +56,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
   const [selected, setSelected] = React.useState(0);
   const [entryOpen, setEntryOpen] = React.useState(false);
   const [focusToken, setFocusToken] = React.useState(0);
+  const [rosterView, setRosterView] = React.useState<RosterView>(savedRosterView);
+  const changeRosterView = (next: RosterView) => {
+    setRosterView(next);
+    try {
+      window.localStorage.setItem(ROSTER_VIEW_KEY, next);
+    } catch {
+      // Private browsing: the choice lasts until the page closes.
+    }
+  };
   const resultButton = React.useRef<HTMLButtonElement>(null);
   const entryPanel = React.useRef<HTMLElement>(null);
   const { resizing, handleProps, panelStyle } = usePanelResize(entryPanel);
@@ -60,10 +83,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
   const resetSchedule = () =>
     saveWorkers(
       workers.map((w) => ({
-        ...w,
+        // Every 추가 수당 kind's hours go too; each person's base wage choice stays.
+        ...withoutExtraHours(w),
         weeklyHours: [...EMPTY_WEEKLY_HOURS],
         dayNightHours: [...EMPTY_DAY_NIGHT_HOURS],
-        holidayHour: [...EMPTY_HOLIDAY_HOUR],
       }))
     );
 
@@ -159,18 +182,31 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
             ))}
           </div>
         ) : view === "settings" ? (
-          <SettingsView basicInfo={basicInfo} onChange={saveBasicInfo} />
+          <SettingsView basicInfo={basicInfo} workers={workers} onChange={saveBasicInfo} onWorkersChange={saveWorkers} />
         ) : view === "workers" ? (
           <WorkersView workers={workers} minimumWage={basicInfo.minimumWage} onChange={saveWorkers} />
         ) : (
           <div className="flex min-w-0 flex-1 duration-200 animate-in fade-in">
             <main className="flex min-w-0 flex-1 flex-col">
               <div className="flex flex-1 flex-col gap-4 p-4 xl:p-6">
-                <div>
-                  <h1 className="text-2xl font-bold">이번 달 근무표</h1>
-                  <p className="mt-1 text-sm text-[#3D4943]">
-                    사람을 고르면 시간을 입력하고, 급여가 어떻게 나왔는지 바로 볼 수 있습니다.
-                  </p>
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                  <div className="min-w-0">
+                    <h1 className="text-2xl font-bold">이번 달 근무표</h1>
+                    <p className="mt-1 text-sm text-[#3D4943]">
+                      사람을 고르면 시간을 입력하고, 급여가 어떻게 나왔는지 바로 볼 수 있습니다.
+                    </p>
+                  </div>
+                  {workers.length > 0 && (
+                    <div className="flex items-center gap-2 text-sm text-[#3D4943]">
+                      <span aria-hidden="true">명단에 보일 것</span>
+                      <SegmentedSwitch<RosterView>
+                        label="명단에 보일 것"
+                        options={ROSTER_VIEWS}
+                        value={rosterView}
+                        onChange={changeRosterView}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {settingsMissing && (
@@ -209,6 +245,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
                       workers={workers}
                       basicInfo={basicInfo}
                       selected={current}
+                      view={rosterView}
                       onSelect={(index) => selectWorker(index, isDesktop())}
                     />
                   </section>

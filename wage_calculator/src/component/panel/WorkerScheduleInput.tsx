@@ -106,6 +106,7 @@ export const WorkerScheduleInput: React.FC = () => {
             worker.weeklyHours = ["", "", "", "", "", ""];
             worker.dayNightHours = ["", ""];
             worker.holidayHour = [""]
+            delete worker.extraHours
             return worker
         });
         modifyWorkerInfo(workers);

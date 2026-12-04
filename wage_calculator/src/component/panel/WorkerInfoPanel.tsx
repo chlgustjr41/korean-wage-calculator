@@ -67,12 +67,11 @@ export const WorkerInfoPanel: React.FC = () => {
 
   const handleEditWorker = (name: string, wage: number, index: number) => {
     let array = workers;
+    // Keep everything else the worker has, including fields only the new screen edits (추가 수당).
     array[index] = {
+      ...workers[index],
       name: name,
       wage: wage,
-      weeklyHours: workers[index].weeklyHours,
-      dayNightHours: workers[index].dayNightHours,
-      holidayHour: workers[index].holidayHour
     };
     setWorkers(array);
     setIsChanged(true);

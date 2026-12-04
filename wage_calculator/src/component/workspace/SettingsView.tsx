@@ -1,13 +1,22 @@
 import * as React from "react";
 import { BasicInfo } from "../../database/component/BasicInfo";
+import { ExtraPayItem } from "../../database/component/ExtraPayItem";
+import { WorkerInfo } from "../../database/component/WorkerInfo";
+import { extraPayItems } from "../../lib/wage";
+import { ExtraPaySettings } from "./ExtraPaySettings";
 
 interface SettingsViewProps {
   basicInfo: BasicInfo;
+  workers: WorkerInfo[];
   onChange(next: BasicInfo): void;
+  /** deleting a 추가 수당 kind also removes its hours from the workers */
+  onWorkersChange(next: WorkerInfo[]): void;
 }
 
+type NumberKey = "minimumWage" | "lateNightWorkMultiplier" | "holidayAllowanceMinimumWorkTime" | "weeklyWorkingDays";
+
 interface FieldSpec {
-  key: keyof BasicInfo;
+  key: NumberKey;
   label: string;
   unit: string;
   step: string;
@@ -45,35 +54,47 @@ const FIELDS: FieldSpec[] = [
   },
 ];
 
-const toText = (info: BasicInfo): Record<keyof BasicInfo, string> => ({
+const toText = (info: BasicInfo): Record<NumberKey, string> => ({
   minimumWage: info.minimumWage.toString(),
   lateNightWorkMultiplier: info.lateNightWorkMultiplier.toString(),
   holidayAllowanceMinimumWorkTime: info.holidayAllowanceMinimumWorkTime.toString(),
   weeklyWorkingDays: info.weeklyWorkingDays.toString(),
 });
 
-/** The four numbers every calculation uses. Each change is saved at once, as before. */
-export const SettingsView: React.FC<SettingsViewProps> = ({ basicInfo, onChange }) => {
+/**
+ * The four numbers every calculation uses, saved as they are typed, as before.
+ * The last row lists the kinds of 추가 수당, which are made and changed in a pop-up.
+ */
+export const SettingsView: React.FC<SettingsViewProps> = ({ basicInfo, workers, onChange, onWorkersChange }) => {
   const [text, setText] = React.useState(() => toText(basicInfo));
   const loaded = React.useRef(false);
 
   // Fill the fields once the saved values arrive; after that the fields lead.
   React.useEffect(() => {
     if (loaded.current) return;
-    if (Object.values(basicInfo).some((value) => value !== 0)) loaded.current = true;
+    if (FIELDS.some((field) => basicInfo[field.key] !== 0)) loaded.current = true;
     setText(toText(basicInfo));
   }, [basicInfo]);
 
-  const change = (key: keyof BasicInfo, value: string) => {
+  /** The whole settings record as the fields show it. The kinds are left out until there are some to save. */
+  const record = (numbers: Record<NumberKey, string>, items = basicInfo.extraPayItems): BasicInfo => ({
+    minimumWage: +numbers.minimumWage,
+    lateNightWorkMultiplier: +numbers.lateNightWorkMultiplier,
+    holidayAllowanceMinimumWorkTime: +numbers.holidayAllowanceMinimumWorkTime,
+    weeklyWorkingDays: +numbers.weeklyWorkingDays,
+    ...(items ? { extraPayItems: items } : {}),
+  });
+
+  const change = (key: NumberKey, value: string) => {
     loaded.current = true;
     const next = { ...text, [key]: value };
     setText(next);
-    onChange({
-      minimumWage: +next.minimumWage,
-      lateNightWorkMultiplier: +next.lateNightWorkMultiplier,
-      holidayAllowanceMinimumWorkTime: +next.holidayAllowanceMinimumWorkTime,
-      weeklyWorkingDays: +next.weeklyWorkingDays,
-    });
+    onChange(record(next));
+  };
+
+  const changeItems = (items: ExtraPayItem[]) => {
+    loaded.current = true;
+    onChange(record(text, items));
   };
 
   return (
@@ -111,6 +132,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ basicInfo, onChange 
             </div>
           </div>
         ))}
+        <ExtraPaySettings
+          items={extraPayItems(basicInfo)}
+          workers={workers}
+          minimumWage={basicInfo.minimumWage}
+          onChange={changeItems}
+          onWorkersChange={onWorkersChange}
+        />
       </div>
     </div>
   );
