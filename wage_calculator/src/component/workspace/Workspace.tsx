@@ -1,19 +1,21 @@
 import * as React from "react";
 import { signOut } from "firebase/auth";
-import { ClipboardList, History, LogOut, Settings, Users } from "lucide-react";
+import { CircleHelp, ClipboardList, History, LogOut, Settings, Users } from "lucide-react";
 import { auth } from "../../database/authentication/firebaseAuthentifcation";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
-import { EMPTY_DAY_NIGHT_HOURS, EMPTY_WEEKLY_HOURS, withoutExtraHours } from "../../lib/wage";
+import { EMPTY_DAY_NIGHT_HOURS, EMPTY_WEEKLY_HOURS, extraPayItems, withoutExtraHours } from "../../lib/wage";
+import { HelpView } from "./HelpView";
 import { RosterList, RosterView } from "./RosterList";
 import { SegmentedSwitch } from "./SegmentedSwitch";
 import { SettingsView } from "./SettingsView";
 import { SummaryBar } from "./SummaryBar";
+import { markTourSeen, Tour, TOUR_STEPS, tourSeen, WorkspaceView } from "./Tour";
 import { usePanelResize } from "./usePanelResize";
 import { useWorkspaceData } from "./useWorkspaceData";
 import { WorkerEntryPanel } from "./WorkerEntryPanel";
 import { WorkersView } from "./WorkersView";
 
-type View = "sheet" | "workers" | "settings";
+type View = WorkspaceView;
 
 interface WorkspaceProps {
   /** back to the original screens */
@@ -22,8 +24,9 @@ interface WorkspaceProps {
 
 const NAV: { view: View; label: string; icon: React.ReactNode }[] = [
   { view: "sheet", label: "근무표", icon: <ClipboardList aria-hidden="true" className="h-5 w-5" /> },
-  { view: "workers", label: "아르바이트생", icon: <Users aria-hidden="true" className="h-5 w-5" /> },
+  { view: "workers", label: "근로자 정보", icon: <Users aria-hidden="true" className="h-5 w-5" /> },
   { view: "settings", label: "기본 설정", icon: <Settings aria-hidden="true" className="h-5 w-5" /> },
+  { view: "help", label: "도움말", icon: <CircleHelp aria-hidden="true" className="h-5 w-5" /> },
 ];
 
 const isDesktop = () =>
@@ -98,6 +101,35 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
 
   const settingsMissing = !loading && basicInfo.minimumWage === 0;
 
+  // The guided look around: null while it is closed, else the step it is on.
+  const [tour, setTour] = React.useState<number | null>(null);
+  const viewBeforeTour = React.useRef<View>("sheet");
+  const showTourStep = (index: number) => {
+    const step = TOUR_STEPS[index];
+    setView(step.view);
+    setEntryOpen(!!step.entry);
+    setTour(index);
+  };
+  const startTour = () => {
+    viewBeforeTour.current = view;
+    showTourStep(0);
+  };
+  const closeTour = () => {
+    markTourSeen();
+    setTour(null);
+    setEntryOpen(false);
+    setView(viewBeforeTour.current);
+  };
+  // First visit: start it once the saved data is on the screen, so it points at real things.
+  const tourOffered = React.useRef(false);
+  React.useEffect(() => {
+    if (loading || tourOffered.current) return;
+    tourOffered.current = true;
+    if (!tourSeen()) showTourStep(0);
+    // showTourStep only sets state; it need not restart this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   const classicButton = (className: string) => (
     <button type="button" onClick={onSwitchToClassic} className={className}>
       <History aria-hidden="true" className="h-4 w-4" />
@@ -114,7 +146,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
       {/* Side menu on wide screens */}
       <nav
         aria-label="메뉴"
-        className="sticky top-0 hidden h-screen w-[200px] shrink-0 flex-col gap-1 bg-[#14301C] px-3.5 py-5 text-white lg:flex"
+        data-tour="nav"
+        className="sticky top-0 hidden h-screen w-[200px] shrink-0 flex-col gap-1 overflow-y-auto bg-[#14301C] px-3.5 py-5 text-white lg:flex"
       >
         <span className="px-2.5 pb-4 text-[19px] font-bold">급여 계산기</span>
         {NAV.map((item) => (
@@ -137,6 +170,11 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
           <div>야간 수당 {basicInfo.lateNightWorkMultiplier}배</div>
           <div>주휴 수당 주 {basicInfo.holidayAllowanceMinimumWorkTime}시간 이상</div>
           <div>주 근무 {basicInfo.weeklyWorkingDays}일</div>
+          {extraPayItems(basicInfo).map((item) => (
+            <div key={item.id} className="truncate" title={`${item.name} 추가 수당 ${item.rate}배`}>
+              {item.name} 추가 수당 {item.rate}배
+            </div>
+          ))}
         </div>
         <span className="flex-1" />
         <span
@@ -185,11 +223,18 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
           <SettingsView basicInfo={basicInfo} workers={workers} onChange={saveBasicInfo} onWorkersChange={saveWorkers} />
         ) : view === "workers" ? (
           <WorkersView workers={workers} minimumWage={basicInfo.minimumWage} onChange={saveWorkers} />
+        ) : view === "help" ? (
+          <HelpView
+            basicInfo={basicInfo}
+            onStartTour={startTour}
+            onOpenSettings={() => setView("settings")}
+            onOpenWorkers={() => setView("workers")}
+          />
         ) : (
           <div className="flex min-w-0 flex-1 duration-200 animate-in fade-in">
             <main className="flex min-w-0 flex-1 flex-col">
               <div className="flex flex-1 flex-col gap-4 p-4 xl:p-6">
-                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div data-tour="roster-head" className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                   <div className="min-w-0">
                     <h1 className="text-2xl font-bold">이번 달 근무표</h1>
                     <p className="mt-1 text-sm text-[#3D4943]">
@@ -229,18 +274,18 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
 
                 {workers.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#8A968E] bg-white p-8 text-center">
-                    <p className="font-semibold">아직 등록된 아르바이트생이 없습니다.</p>
+                    <p className="font-semibold">아직 등록된 근로자가 없습니다.</p>
                     <p className="mt-1 text-sm text-[#3D4943]">사람을 추가하면 여기에서 근무 시간을 입력할 수 있습니다.</p>
                     <button
                       type="button"
                       onClick={() => setView("workers")}
                       className="mt-4 h-12 rounded-lg bg-[#0B6B25] px-5 font-bold text-white transition-colors hover:bg-[#095A1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321]"
                     >
-                      아르바이트생 추가하러 가기
+                      근로자 추가하러 가기
                     </button>
                   </div>
                 ) : (
-                  <section className="rounded-xl border border-[#C9D1CB] bg-white p-3">
+                  <section data-tour="roster" className="rounded-xl border border-[#C9D1CB] bg-white p-3">
                     <RosterList
                       workers={workers}
                       basicInfo={basicInfo}
@@ -253,7 +298,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
               </div>
 
               {workers.length > 0 && (
-                <div className="sticky bottom-16 z-20 lg:bottom-0">
+                <div data-tour="summary" className="sticky bottom-16 z-20 lg:bottom-0">
                   <SummaryBar
                     workers={workers}
                     basicInfo={basicInfo}
@@ -312,7 +357,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
       {/* Bottom tabs on small screens */}
       <nav
         aria-label="메뉴"
-        className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 border-t border-[#AEB8B1] bg-white lg:hidden"
+        data-tour="nav"
+        className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-4 border-t border-[#AEB8B1] bg-white lg:hidden"
       >
         {NAV.map((item) => (
           <button
@@ -332,6 +378,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
           </button>
         ))}
       </nav>
+
+      {tour !== null && <Tour steps={TOUR_STEPS} index={tour} onIndex={showTourStep} onClose={closeTour} />}
     </div>
   );
 };

@@ -38,7 +38,7 @@ const Line: React.FC<{ left: React.ReactNode; right: React.ReactNode; strong?: b
   muted,
 }) => (
   <div
-    className={`flex justify-between gap-3 text-[13px] leading-5 ${strong ? "font-bold" : ""} ${
+    className={`flex justify-between gap-3 text-sm leading-5 ${strong ? "font-bold" : ""} ${
       muted ? "text-[#4A5650]" : ""
     }`}
   >
@@ -47,7 +47,7 @@ const Line: React.FC<{ left: React.ReactNode; right: React.ReactNode; strong?: b
   </div>
 );
 
-const sectionClass = "border-t border-dashed border-[#8A968E] pt-1";
+const sectionClass = "flex flex-col gap-0.5 border-t border-dashed border-[#8A968E] pt-2.5";
 
 /** Shows every step from the typed hours to the worker's pay. Display only: nothing is typed or chosen here. */
 export const PaySlip: React.FC<PaySlipProps> = ({ worker, basicInfo }) => {
@@ -60,7 +60,7 @@ export const PaySlip: React.FC<PaySlipProps> = ({ worker, basicInfo }) => {
   return (
     <section
       aria-label="급여 명세"
-      className="flex flex-col gap-1 rounded border border-dashed border-[#1C2321] bg-[#FAFBFA] px-3.5 py-2"
+      className="flex flex-col gap-2.5 rounded border border-dashed border-[#1C2321] bg-[#FAFBFA] px-4 py-3"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-[15px] font-bold">급여 명세</h3>
@@ -135,7 +135,7 @@ export const PaySlip: React.FC<PaySlipProps> = ({ worker, basicInfo }) => {
                     {won(extraBaseWage(worker, item, basicInfo))} × ({item.rate} − 1)
                   </span>
                   {hasExtraBaseOverride(worker, item) && (
-                    <span className="whitespace-nowrap rounded-full border border-[#7A4A00] bg-[#FFF4DC] px-1.5 text-[11px] font-semibold leading-[16px] text-[#7A4A00]">
+                    <span className="whitespace-nowrap rounded-full border border-[#7A4A00] bg-[#FFF4DC] px-1.5 text-xs font-semibold leading-[16px] text-[#7A4A00]">
                       이 사람만
                     </span>
                   )}
@@ -153,7 +153,7 @@ export const PaySlip: React.FC<PaySlipProps> = ({ worker, basicInfo }) => {
         <Line strong left="추가 수당 합계" right={<AnimatedWon amount={extraPayTotal(worker, basicInfo)} />} />
       </div>
 
-      <div className="flex flex-wrap justify-between gap-x-3 border-t-2 border-[#1C2321] pt-1 text-[17px] font-bold">
+      <div className="flex flex-wrap justify-between gap-x-3 border-t-2 border-[#1C2321] pt-2.5 text-lg font-bold">
         <span>{TOTAL_PAY_LABEL}</span>
         <AnimatedWon amount={workerTotal(worker, basicInfo)} className="ml-auto" />
       </div>

@@ -54,7 +54,7 @@ export function SegmentedSwitch<T extends string>({
               "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1C2321]",
               // "sm" is finger-sized on a phone and line-sized where there is a mouse.
               size === "sm"
-                ? "h-7 px-2.5 text-xs lg:h-[18px] lg:px-1.5 lg:text-[11px] lg:leading-[18px]"
+                ? "h-7 px-2.5 text-xs lg:h-6 lg:px-1.5 lg:leading-6"
                 : "h-10 px-3 text-sm lg:h-8",
               fill && "min-w-0 flex-1 px-0 lg:px-0",
               on ? option.onClass ?? "bg-[#14301C] text-white" : option.offClass ?? "text-[#3D4943] hover:bg-[#EEF1EE]"

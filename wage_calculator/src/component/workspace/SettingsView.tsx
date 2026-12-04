@@ -107,7 +107,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ basicInfo, workers, 
       </div>
       <div className="flex flex-col divide-y divide-[#E1E6E2] rounded-xl border border-[#C9D1CB] bg-white">
         {FIELDS.map((field) => (
-          <div key={field.key} className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
+          <div key={field.key} data-tour="settings-number" className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
             <label htmlFor={`setting-${field.key}`} className="min-w-0 flex-1 basis-64">
               <span className="font-bold">{field.label}</span>
               <span className="mt-0.5 block text-[13px] leading-relaxed text-[#3D4943]">{field.help}</span>

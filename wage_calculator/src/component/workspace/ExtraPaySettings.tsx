@@ -139,7 +139,7 @@ export const ExtraPaySettings: React.FC<ExtraPaySettingsProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div data-tour="settings-extra" className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-64">
           <span id="extra-pay-title" className="font-bold">

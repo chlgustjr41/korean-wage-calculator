@@ -51,7 +51,7 @@ const BASE_CHOICES = [
 ];
 
 const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="rounded border border-[#8A968E] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#1C2321]">
+  <kbd className="rounded border border-[#8A968E] bg-white px-1.5 py-0.5 text-xs font-semibold text-[#1C2321]">
     {children}
   </kbd>
 );
@@ -176,7 +176,7 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
         </span>
       </div>
 
-      <div role="group" aria-labelledby={`weeks-title-${index}`} aria-describedby={`weeks-help-${index}`} className="min-w-0">
+      <div data-tour="entry-weeks" role="group" aria-labelledby={`weeks-title-${index}`} aria-describedby={`weeks-help-${index}`} className="min-w-0">
         <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
           <span id={`weeks-title-${index}`} className={`${groupTitle} text-[#0B5A20]`}>
             주별 합계
@@ -202,7 +202,7 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
         </div>
       </div>
 
-      <div role="group" aria-labelledby={`daynight-title-${index}`} aria-describedby={`daynight-help-${index}`} className="min-w-0">
+      <div data-tour="entry-daynight" role="group" aria-labelledby={`daynight-title-${index}`} aria-describedby={`daynight-help-${index}`} className="min-w-0">
         <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
           <span id={`daynight-title-${index}`} className={`${groupTitle} text-[#2C2A86]`}>
             낮과 야간 합계
@@ -242,7 +242,7 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
       {/* Extra allowances: one monthly total per kind, each with its own rate.
           Not part of the typing run: most people have none, so the cursor goes from 야간
           straight to the next-worker button. Shift+Tab from that button lands here. */}
-      <div role="group" aria-labelledby={`extra-title-${index}`} aria-describedby={`extra-help-${index}`} className="min-w-0">
+      <div data-tour="entry-extras" role="group" aria-labelledby={`extra-title-${index}`} aria-describedby={`extra-help-${index}`} className="min-w-0">
         <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
           <span id={`extra-title-${index}`} className={`${groupTitle} text-[#7A4A00]`}>
             추가 수당 합계
@@ -303,6 +303,7 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
       </div>
 
       <div
+        data-tour="entry-check"
         role="status"
         aria-live="polite"
         key={check.status}
@@ -317,7 +318,7 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-tour="entry-next" className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onPrevWorker}
@@ -348,7 +349,9 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
         </button>
       </div>
 
-      <PaySlip worker={worker} basicInfo={basicInfo} />
+      <div data-tour="pay-slip">
+        <PaySlip worker={worker} basicInfo={basicInfo} />
+      </div>
 
       <div className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3D4943] lg:flex">
         <span>숫자를 이어서 치면 다음 칸으로 넘어갑니다.</span>

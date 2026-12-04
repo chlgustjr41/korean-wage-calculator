@@ -175,7 +175,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
   const fullLabel = labelSuffix ? `${label} ${labelSuffix}` : label;
 
   const inputClass =
-    "h-full min-w-0 bg-transparent text-center text-[16px] outline-none placeholder:text-[#8A968E]";
+    "h-full min-w-0 bg-transparent text-center text-[16px] outline-none placeholder:text-[#6B7770]";
 
   const field = (
       <div
@@ -243,7 +243,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
       {reserveNote ? (
         <span
           className={cn(
-            "h-3.5 text-center text-[11px] font-semibold leading-[14px]",
+            "h-4 text-center text-xs font-semibold leading-4",
             invalid ? "text-[#B42318]" : "text-[#0B5A20]"
           )}
         >
@@ -251,7 +251,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
         </span>
       ) : (
         invalid && (
-          <span className="absolute inset-x-0 top-full z-10 text-center text-[11px] font-semibold leading-[14px] text-[#B42318]">
+          <span className="absolute inset-x-0 top-full z-10 text-center text-xs font-semibold leading-4 text-[#B42318]">
             분은 0~60
           </span>
         )

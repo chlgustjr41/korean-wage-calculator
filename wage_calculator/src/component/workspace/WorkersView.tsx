@@ -73,18 +73,31 @@ export const WorkersView: React.FC<WorkersViewProps> = ({ workers, minimumWage, 
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-5 duration-200 animate-in fade-in slide-in-from-bottom-2 lg:p-8">
-      <div>
-        <h1 className="text-2xl font-bold">아르바이트생</h1>
-        <p className="mt-1 text-sm text-[#3D4943]">
-          이번 달에 일한 사람과 시급입니다. 낮 근무 시간에는 각자의 시급이 곱해집니다.
-        </p>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-5 pb-5 pt-2 duration-200 animate-in fade-in lg:px-8 lg:pb-8 lg:pt-5">
+      {/* Stays at the top while the list scrolls, so adding a person never needs a trip to the end of the list. */}
+      <div className="sticky top-14 z-10 -mx-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 bg-[#EEF1EE] px-5 py-3 lg:top-0 lg:-mx-8 lg:px-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">근로자 정보</h1>
+          <p className="mt-1 text-sm text-[#3D4943]">
+            이번 달에 일한 사람과 시급입니다. 낮 근무 시간에는 각자의 시급이 곱해집니다.
+            {workers.length > 0 && ` 지금 ${workers.length}명.`}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-tour="worker-add"
+          onClick={openAdd}
+          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[#0B6B25] px-5 font-bold text-white transition-all duration-150 hover:bg-[#095A1F] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321]"
+        >
+          <Plus aria-hidden="true" className="h-5 w-5" />
+          근로자 추가
+        </button>
       </div>
 
       {workers.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#8A968E] bg-white p-8 text-center">
           <p className="font-semibold">아직 등록된 사람이 없습니다.</p>
-          <p className="mt-1 text-sm text-[#3D4943]">먼저 한 사람을 추가하면 근무표에서 시간을 입력할 수 있습니다.</p>
+          <p className="mt-1 text-sm text-[#3D4943]">위의 근로자 추가 버튼으로 한 사람을 넣으면 근무표에서 시간을 입력할 수 있습니다.</p>
         </div>
       ) : (
         <ul className="flex flex-col divide-y divide-[#E1E6E2] rounded-xl border border-[#C9D1CB] bg-white">
@@ -117,20 +130,11 @@ export const WorkersView: React.FC<WorkersViewProps> = ({ workers, minimumWage, 
         </ul>
       )}
 
-      <button
-        type="button"
-        onClick={openAdd}
-        className="flex h-12 items-center justify-center gap-2 self-start rounded-lg border-2 border-dashed border-[#0B6B25] bg-white px-5 font-bold text-[#0B6B25] transition-all duration-150 hover:bg-[#F1F8F2] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321]"
-      >
-        <Plus aria-hidden="true" className="h-5 w-5" />
-        아르바이트생 추가
-      </button>
-
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="ws-font max-w-md bg-white">
           <form onSubmit={submit} className="flex flex-col gap-4">
             <DialogHeader>
-              <DialogTitle>{editing?.mode === "edit" ? "아르바이트생 정보 변경" : "아르바이트생 추가"}</DialogTitle>
+              <DialogTitle>{editing?.mode === "edit" ? "근로자 정보 변경" : "근로자 추가"}</DialogTitle>
               <DialogDescription>
                 {editing?.mode === "edit"
                   ? "이름과 시급만 바뀌고, 입력해 둔 근무 시간은 그대로 남습니다."
