@@ -3,7 +3,12 @@ import { useQueryClient } from "react-query";
 import { BasicInfo } from "../../database/component/BasicInfo";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import { useBasicInfo, useModifyBasicInfo } from "../../database/dataHook/useBasicInfo";
-import { useModifyWorkerInfo, useWorkerInfo } from "../../database/dataHook/useWorkerInfo";
+import {
+  useArchivedWorkers,
+  useModifyWorkerInfo,
+  useModifyWorkersAndArchive,
+  useWorkerInfo,
+} from "../../database/dataHook/useWorkerInfo";
 
 /** A new account has no settings yet; the original screen starts those at zero. */
 export const EMPTY_BASIC_INFO: BasicInfo = {
@@ -21,9 +26,14 @@ export const useWorkspaceData = () => {
   const workersQuery = useWorkerInfo({ retry: false, refetchOnWindowFocus: false });
   const { mutate: pushBasicInfo, isLoading: savingBasic } = useModifyBasicInfo();
   const { mutate: pushWorkers, isLoading: savingWorkers } = useModifyWorkerInfo();
+  const archivedQuery = useArchivedWorkers({ retry: false, refetchOnWindowFocus: false });
+  const { mutate: pushRoster, isLoading: savingRoster } = useModifyWorkersAndArchive();
 
   const basicInfo = basicQuery.data ?? EMPTY_BASIC_INFO;
   const workers = React.useMemo(() => workersQuery.data ?? [], [workersQuery.data]);
+  const archived = React.useMemo(() => archivedQuery.data ?? [], [archivedQuery.data]);
+  // Writing the archive before it was read would replace it with an empty list.
+  const archiveReady = archivedQuery.isSuccess;
 
   const saveWorkers = React.useCallback(
     (next: WorkerInfo[]) => {
@@ -41,12 +51,26 @@ export const useWorkspaceData = () => {
     [queryClient, pushBasicInfo]
   );
 
+  /** For a change that touches the archive: both lists in one write. */
+  const saveRoster = React.useCallback(
+    (nextWorkers: WorkerInfo[], nextArchived: WorkerInfo[]) => {
+      if (!archiveReady) return;
+      queryClient.setQueryData(["workerInfo"], nextWorkers);
+      queryClient.setQueryData(["archivedWorkers"], nextArchived);
+      pushRoster({ workers: nextWorkers, archived: nextArchived });
+    },
+    [queryClient, pushRoster, archiveReady]
+  );
+
   return {
     basicInfo,
     workers,
-    loading: basicQuery.isLoading || workersQuery.isLoading,
-    saving: savingBasic || savingWorkers,
+    archived,
+    archiveReady,
+    loading: basicQuery.isLoading || workersQuery.isLoading || archivedQuery.isLoading,
+    saving: savingBasic || savingWorkers || savingRoster,
     saveWorkers,
+    saveRoster,
     saveBasicInfo,
   };
 };

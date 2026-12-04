@@ -78,6 +78,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ basicInfo, workers, 
 
   /** The whole settings record as the fields show it. The kinds are left out until there are some to save. */
   const record = (numbers: Record<NumberKey, string>, items = basicInfo.extraPayItems): BasicInfo => ({
+    // Whatever else is kept in the settings (the worker fields of 근로자 정보) travels along untouched.
+    ...basicInfo,
     minimumWage: +numbers.minimumWage,
     lateNightWorkMultiplier: +numbers.lateNightWorkMultiplier,
     holidayAllowanceMinimumWorkTime: +numbers.holidayAllowanceMinimumWorkTime,

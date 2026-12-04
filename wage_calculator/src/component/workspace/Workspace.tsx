@@ -2,8 +2,10 @@ import * as React from "react";
 import { signOut } from "firebase/auth";
 import { CircleHelp, ClipboardList, History, LogOut, Settings, Users } from "lucide-react";
 import { auth } from "../../database/authentication/firebaseAuthentifcation";
+import { WorkerField } from "../../database/component/WorkerField";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
-import { EMPTY_DAY_NIGHT_HOURS, EMPTY_WEEKLY_HOURS, extraPayItems, withoutExtraHours } from "../../lib/wage";
+import { extraPayItems } from "../../lib/wage";
+import { withoutHours, withoutRemovedFields } from "../../lib/workers";
 import { HelpView } from "./HelpView";
 import { RosterList, RosterView } from "./RosterList";
 import { SegmentedSwitch } from "./SegmentedSwitch";
@@ -54,7 +56,8 @@ const logout = () => signOut(auth).then(() => (window.location.href = "/"));
  * Same data and formulas as the original screens, which stay available through the toggle.
  */
 export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
-  const { basicInfo, workers, loading, saving, saveWorkers, saveBasicInfo } = useWorkspaceData();
+  const { basicInfo, workers, archived, archiveReady, loading, saving, saveWorkers, saveRoster, saveBasicInfo } =
+    useWorkspaceData();
   const [view, setView] = React.useState<View>("sheet");
   const [selected, setSelected] = React.useState(0);
   const [entryOpen, setEntryOpen] = React.useState(false);
@@ -83,15 +86,22 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
 
   const updateWorker = (next: WorkerInfo) => saveWorkers(workers.map((w, i) => (i === current ? next : w)));
 
-  const resetSchedule = () =>
-    saveWorkers(
-      workers.map((w) => ({
-        // Every 추가 수당 kind's hours go too; each person's base wage choice stays.
-        ...withoutExtraHours(w),
-        weeklyHours: [...EMPTY_WEEKLY_HOURS],
-        dayNightHours: [...EMPTY_DAY_NIGHT_HOURS],
-      }))
-    );
+  const resetSchedule = () => {
+    // Every 추가 수당 kind's hours go too; each person's base wage choice stays.
+    const cleared = workers.map(withoutHours);
+    // People in the archive start the new month empty as well, so nobody comes back with old hours.
+    if (archiveReady && archived.length > 0) saveRoster(cleared, archived.map(withoutHours));
+    else saveWorkers(cleared);
+  };
+
+  /** 정보 설정: the new template, and what was typed into removed fields leaves every record. */
+  const saveWorkerFields = (fields: WorkerField[]) => {
+    saveBasicInfo({ ...basicInfo, workerFields: fields, workerFieldsSet: true });
+    const nextWorkers = workers.map((w) => withoutRemovedFields(w, fields));
+    const nextArchived = archived.map((w) => withoutRemovedFields(w, fields));
+    if (archiveReady && nextArchived.some((w, i) => w !== archived[i])) saveRoster(nextWorkers, nextArchived);
+    else if (nextWorkers.some((w, i) => w !== workers[i])) saveWorkers(nextWorkers);
+  };
 
   const finish = () => {
     setEntryOpen(false);
@@ -222,7 +232,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
         ) : view === "settings" ? (
           <SettingsView basicInfo={basicInfo} workers={workers} onChange={saveBasicInfo} onWorkersChange={saveWorkers} />
         ) : view === "workers" ? (
-          <WorkersView workers={workers} minimumWage={basicInfo.minimumWage} onChange={saveWorkers} />
+          <WorkersView
+            workers={workers}
+            archived={archived}
+            archiveReady={archiveReady}
+            basicInfo={basicInfo}
+            onChange={saveWorkers}
+            onRosterChange={saveRoster}
+            onFieldsChange={saveWorkerFields}
+          />
         ) : view === "help" ? (
           <HelpView
             basicInfo={basicInfo}
