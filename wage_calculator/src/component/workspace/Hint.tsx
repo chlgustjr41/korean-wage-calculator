@@ -33,6 +33,15 @@ export const Hint: React.FC<HintProps> = ({ label, children, trigger, skipTab, s
             type="button"
             aria-label={label}
             tabIndex={skipTab ? -1 : undefined}
+            // A window that opens puts the cursor on its first button. Only a keyboard move should
+            // open the text, so a focus that shows no focus ring is kept from the tooltip.
+            onFocus={(event) => {
+              try {
+                if (!event.currentTarget.matches(":focus-visible")) event.preventDefault();
+              } catch {
+                // A browser without :focus-visible keeps the old behaviour.
+              }
+            }}
             // A touch screen has no hover: a tap opens it, the next tap closes it.
             onClick={() => setOpen((shown) => !shown)}
             className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full text-[#4A5650] transition-colors hover:text-[#0B6B25] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321] ${

@@ -10,6 +10,8 @@ export interface TourStep {
   view: WorkspaceView;
   /** the step is about the selected person's panel, which a phone shows over the roster */
   entry?: boolean;
+  /** the step is about 지난 근무표, the other side of the switch in the 근무표 tab */
+  history?: boolean;
   /** `data-tour` names to light up together; none means a card in the middle of the screen */
   targets?: string[];
   title: string;
@@ -94,7 +96,7 @@ export const TOUR_STEPS: TourStep[] = [
     body: [
       "기록지를 주마다 더한 주별 합계 여섯 칸, 그리고 낮과 야간으로 나눠 더한 두 칸입니다.",
       "명단에서 사람을 누르면 커서가 1주 칸에 놓입니다. 거기서부터는 마우스가 필요 없습니다.",
-      "제목 옆의 ⓘ 표시에 마우스를 올리면 그 칸의 설명이 나옵니다.",
+      "제목 옆의 ⓘ 표시에 마우스를 올리면 그 칸의 설명이 나옵니다. 오른쪽 끝의 작은 되돌리기 버튼은 그 묶음의 칸만 비웁니다.",
     ],
     whenMissing: "근로자를 추가하고 명단에서 고르면 입력 칸이 열립니다.",
   },
@@ -160,9 +162,22 @@ export const TOUR_STEPS: TourStep[] = [
     title: "한 달 마무리",
     body: [
       "몇 명이 일치하는지와 총 급여가 항상 아래에 보입니다.",
-      "다 끝나면 엑셀로 내려받고, 다음 달을 시작할 때 초기화를 눌러 시간을 비웁니다.",
+      "다 끝나면 내보내기를 누르세요. 제목과 넣을 열을 고른 다음 엑셀, PDF, 인쇄 중에서 고르고, 나올 모습을 미리 볼 수 있습니다.",
+      "다음 달을 시작할 때 초기화를 누르면 그 달의 근무표가 지난 근무표에 보관되고 시간이 비워집니다.",
     ],
     whenMissing: "근로자를 추가하면 화면 아래에 생깁니다.",
+  },
+  {
+    view: "sheet",
+    history: true,
+    targets: ["sheet-mode", "history-list"],
+    title: "지난 근무표",
+    body: [
+      "화면 제목에서 지난 근무표를 누르면, 초기화할 때마다 보관된 근무표가 최근 것부터 나옵니다. 이번 달 근무표를 누르면 돌아옵니다.",
+      "하나를 열면 그때 입력한 시간과 급여 결과를 볼 수 있고, 보관한 제목 그대로 엑셀이나 PDF로 내보내거나 인쇄할 수 있습니다.",
+      "이번 달 근무표가 비어 있을 때는 그 시간을 이번 달 근무표로 다시 불러올 수도 있습니다.",
+    ],
+    whenMissing: "초기화를 한 번 하면 이 자리에 목록이 생깁니다.",
   },
   {
     view: "help",

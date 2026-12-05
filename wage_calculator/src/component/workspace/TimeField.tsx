@@ -2,6 +2,7 @@ import * as React from "react";
 import { cn } from "src/lib/utils";
 import { toTimeString } from "../../lib/wage";
 import { isMinuteValid, isSegmentComplete } from "../../lib/timeEntryRules";
+import { NO_AUTOFILL } from "./noAutofill";
 
 export type TimeFieldTone = "week" | "day" | "night" | "holiday";
 
@@ -205,6 +206,7 @@ export const TimeField: React.FC<TimeFieldProps> = ({
         )}
       >
         <input
+          {...NO_AUTOFILL}
           id={id}
           ref={(el) => {
             hourInput.current = el;
@@ -213,7 +215,6 @@ export const TimeField: React.FC<TimeFieldProps> = ({
           className={cn(inputClass, "w-[3ch] flex-1 text-right")}
           inputMode="decimal"
           enterKeyHint="next"
-          autoComplete="off"
           // As many zeros as the hours take, so the field itself shows how many digits to type.
           placeholder={"0".repeat(maxHourDigits)}
           aria-label={`${fullLabel} 시간`}
@@ -226,11 +227,11 @@ export const TimeField: React.FC<TimeFieldProps> = ({
           :
         </span>
         <input
+          {...NO_AUTOFILL}
           ref={minuteInput}
           className={cn(inputClass, "w-[2ch] flex-1 text-left")}
           inputMode="numeric"
           enterKeyHint="next"
-          autoComplete="off"
           placeholder="00"
           aria-label={`${fullLabel} 분`}
           aria-invalid={invalid}

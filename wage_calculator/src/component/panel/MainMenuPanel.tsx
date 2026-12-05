@@ -11,6 +11,7 @@ import {
   currentUser,
 } from "../../database/authentication/firebaseAuthentifcation";
 import { theme } from "../../theme/theme";
+import { NO_AUTOFILL } from "../workspace/noAutofill";
 
 export const MainMenuPanel: React.FC = () => {
   const [minimumWage, setMinimumWage] = useState("0");
@@ -138,6 +139,7 @@ export const MainMenuPanel: React.FC = () => {
                   }
                 }}
                 inputProps={{
+                  ...NO_AUTOFILL,
                   step: "100",
                 }}
               />
@@ -172,6 +174,7 @@ export const MainMenuPanel: React.FC = () => {
                   }
                 }}
                 inputProps={{
+                  ...NO_AUTOFILL,
                   step: "0.1",
                 }}
               />
@@ -206,6 +209,7 @@ export const MainMenuPanel: React.FC = () => {
                   }
                 }}
                 inputProps={{
+                  ...NO_AUTOFILL,
                   step: "1",
                 }}
               />
@@ -240,6 +244,7 @@ export const MainMenuPanel: React.FC = () => {
                   }
                 }}
                 inputProps={{
+                  ...NO_AUTOFILL,
                   step: "1",
                 }}
               />

@@ -4,6 +4,7 @@ import { ExtraPayItem } from "../../database/component/ExtraPayItem";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import { extraPayItems } from "../../lib/wage";
 import { ExtraPaySettings, RATE_STEP } from "./ExtraPaySettings";
+import { NO_AUTOFILL } from "./noAutofill";
 
 interface SettingsViewProps {
   basicInfo: BasicInfo;
@@ -117,6 +118,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ basicInfo, workers, 
             </label>
             <div className="flex items-center gap-2">
               <input
+                {...NO_AUTOFILL}
                 id={`setting-${field.key}`}
                 type="number"
                 inputMode="decimal"

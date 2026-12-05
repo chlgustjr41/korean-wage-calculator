@@ -4,6 +4,7 @@ import { WorkerInfo } from "../../database/component/WorkerInfo";
 import { FieldValues, missingRequiredFields, WorkerDraft } from "../../lib/workers";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { dialogButton, fieldClass } from "./workerUi";
+import { NO_AUTOFILL } from "./noAutofill";
 
 interface WorkerFormDialogProps {
   open: boolean;
@@ -64,8 +65,8 @@ export const WorkerFormDialog: React.FC<WorkerFormDialogProps> = ({ open, worker
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             이름
             <input
+              {...NO_AUTOFILL}
               autoFocus
-              autoComplete="off"
               aria-invalid={tried && nameMissing}
               className={`${fieldClass} ${tried && nameMissing ? invalid : ""}`}
               value={name}
@@ -78,11 +79,11 @@ export const WorkerFormDialog: React.FC<WorkerFormDialogProps> = ({ open, worker
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               시급 (원)
               <input
+                {...NO_AUTOFILL}
                 type="number"
                 inputMode="numeric"
                 step={100}
                 min={0}
-                autoComplete="off"
                 aria-invalid={tried && wageMissing}
                 className={`${fieldClass} ${tried && wageMissing ? invalid : ""}`}
                 value={wage}
@@ -124,7 +125,7 @@ export const WorkerFormDialog: React.FC<WorkerFormDialogProps> = ({ open, worker
                   {!field.required && <span className="ml-1.5 font-normal text-[#3D4943]">(선택)</span>}
                 </span>
                 <input
-                  autoComplete="off"
+                  {...NO_AUTOFILL}
                   aria-invalid={tried && empty}
                   className={`${fieldClass} ${tried && empty ? invalid : ""}`}
                   value={typeof values[field.id] === "string" ? (values[field.id] as string) : ""}

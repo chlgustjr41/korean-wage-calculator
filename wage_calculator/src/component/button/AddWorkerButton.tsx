@@ -14,6 +14,7 @@ import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import { theme } from "../../theme/theme";
 import { AddWorkerButtonProps } from "./interface";
 import { useState } from "react";
+import { NO_AUTOFILL } from "../workspace/noAutofill";
 
 const AddWorkerButton: React.FC<AddWorkerButtonProps> = (
   props: AddWorkerButtonProps
@@ -83,6 +84,7 @@ const AddWorkerButton: React.FC<AddWorkerButtonProps> = (
                 setName(e.target.value);
               }}
               inputProps={{
+                ...NO_AUTOFILL,
                 form: {
                   autocomplete: "off",
                 },
@@ -99,6 +101,7 @@ const AddWorkerButton: React.FC<AddWorkerButtonProps> = (
                 setWage(e.target.value);
               }}
               inputProps={{
+                ...NO_AUTOFILL,
                 step: "100",
                 form: {
                   autocomplete: "off",

@@ -15,6 +15,7 @@ import { EditWorkerButtonProps } from "./interface";
 import { useEffect, useState } from "react";
 import { pullBasicInfo } from "../../database/api/api";
 import { auth } from "../../database/authentication/firebaseAuthentifcation";
+import { NO_AUTOFILL } from "../workspace/noAutofill";
 
 const EditWorkerButton: React.FC<EditWorkerButtonProps> = (
   props: EditWorkerButtonProps
@@ -73,6 +74,7 @@ const EditWorkerButton: React.FC<EditWorkerButtonProps> = (
               }}
               value={name}
               inputProps={{
+                ...NO_AUTOFILL,
                 form: {
                   autocomplete: "off",
                 },
@@ -90,6 +92,7 @@ const EditWorkerButton: React.FC<EditWorkerButtonProps> = (
               }}
               value={wage}
               inputProps={{
+                ...NO_AUTOFILL,
                 step: "100",
                 form: {
                   autocomplete: "off",

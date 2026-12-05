@@ -2,12 +2,14 @@ import * as React from "react";
 import { signOut } from "firebase/auth";
 import { CircleHelp, ClipboardList, History, LogOut, Settings, Users } from "lucide-react";
 import { auth } from "../../database/authentication/firebaseAuthentifcation";
+import { SheetRecord } from "../../database/component/SheetRecord";
 import { WorkerField } from "../../database/component/WorkerField";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
+import { makeSheetRecord, sheetHasHours } from "../../lib/sheetHistory";
 import { extraPayItems } from "../../lib/wage";
 import { withoutHours, withoutRemovedFields } from "../../lib/workers";
 import { HelpView } from "./HelpView";
-import { Hint } from "./Hint";
+import { HistoryView } from "./HistoryView";
 import { RosterList, RosterView } from "./RosterList";
 import { SegmentedSwitch } from "./SegmentedSwitch";
 import { SettingsView } from "./SettingsView";
@@ -50,6 +52,13 @@ const savedRosterView = (): RosterView => {
   }
 };
 
+/** Inside the 근무표 tab: the timesheet being filled in, or the ones put away by 초기화. */
+type SheetMode = "current" | "history";
+const SHEET_MODES: { value: SheetMode; label: string }[] = [
+  { value: "current", label: "이번 달 근무표" },
+  { value: "history", label: "지난 근무표" },
+];
+
 const logout = () => signOut(auth).then(() => (window.location.href = "/"));
 
 /**
@@ -57,11 +66,60 @@ const logout = () => signOut(auth).then(() => (window.location.href = "/"));
  * Same data and formulas as the original screens, which stay available through the toggle.
  */
 export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
-  const { basicInfo, workers, archived, archiveReady, loading, saving, saveWorkers, saveRoster, saveBasicInfo } =
-    useWorkspaceData();
+  const {
+    basicInfo,
+    workers,
+    archived,
+    archiveReady,
+    loading,
+    saving,
+    saveWorkers,
+    saveRoster,
+    saveBasicInfo,
+    sheetTitle,
+    saveSheetTitle,
+    resetSheet,
+  } = useWorkspaceData();
   const [view, setView] = React.useState<View>("sheet");
   const [selected, setSelected] = React.useState(0);
   const [entryOpen, setEntryOpen] = React.useState(false);
+  const [sheetMode, setSheetMode] = React.useState<SheetMode>("current");
+  const changeSheetMode = (next: SheetMode) => {
+    setSheetMode(next);
+    // On a phone the selected person's panel covers the page; it belongs to the current timesheet only.
+    if (next === "history") setEntryOpen(false);
+  };
+  /** The menu: 근무표 always opens on the timesheet being filled in. */
+  const openView = (next: View) => {
+    setView(next);
+    if (next === "sheet") setSheetMode("current");
+  };
+  // The page title is the switch: both names stay where they are, and the one in force is underlined.
+  const titleSwitch = (
+    <div data-tour="sheet-mode" className="shrink-0">
+      <h1 className="sr-only">{SHEET_MODES.find((mode) => mode.value === sheetMode)?.label}</h1>
+      <div role="group" aria-label="볼 근무표" className="-ml-1 flex h-11 items-stretch gap-3">
+        {SHEET_MODES.map((mode) => {
+          const on = mode.value === sheetMode;
+          return (
+            <button
+              key={mode.value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => !on && changeSheetMode(mode.value)}
+              className={`whitespace-nowrap rounded-t-md border-b-[3px] px-1 text-[22px] font-bold leading-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2321] sm:text-2xl sm:leading-none ${
+                on
+                  ? "border-[#0B6B25] text-[#1C2321]"
+                  : "border-transparent text-[#5C6861] hover:border-[#AEB8B1] hover:text-[#1C2321]"
+              }`}
+            >
+              {mode.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
   const [focusToken, setFocusToken] = React.useState(0);
   const [rosterView, setRosterView] = React.useState<RosterView>(savedRosterView);
   const changeRosterView = (next: RosterView) => {
@@ -87,12 +145,26 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
 
   const updateWorker = (next: WorkerInfo) => saveWorkers(workers.map((w, i) => (i === current ? next : w)));
 
-  const resetSchedule = () => {
-    // Every 추가 수당 kind's hours go too; each person's base wage choice stays.
-    const cleared = workers.map(withoutHours);
-    // People in the archive start the new month empty as well, so nobody comes back with old hours.
-    if (archiveReady && archived.length > 0) saveRoster(cleared, archived.map(withoutHours));
-    else saveWorkers(cleared);
+  /** 초기화: every hour is cleared; with `keep` the timesheet is first put away in 지난 근무표 under `title`. */
+  const resetSchedule = (title: string, keep: boolean) =>
+    resetSheet({
+      // Every 추가 수당 kind's hours go too; each person's base wage choice stays.
+      workers: workers.map(withoutHours),
+      // People in the archive start the new month empty as well, so nobody comes back with old hours.
+      archived: archiveReady && archived.length > 0 ? archived.map(withoutHours) : undefined,
+      // An empty timesheet leaves no record, and neither does one the user chose not to keep.
+      record: keep && sheetHasHours(workers, basicInfo) ? makeSheetRecord(workers, basicInfo, title, Date.now()) : undefined,
+    });
+
+  /** 지난 근무표의 불러오기: the record's hours, already put on the roster, become the current timesheet. */
+  const loadRecord = (record: SheetRecord, loaded: WorkerInfo[]) => {
+    // Loading over typed hours would lose them: the timesheet has to be reset (and so put away) first.
+    if (sheetHasHours(workers, basicInfo)) return;
+    saveWorkers(loaded);
+    // It was put away under this title, so the title is on record again.
+    if (record.title) saveSheetTitle(record.title);
+    setSelected(0);
+    setSheetMode("current");
   };
 
   /** 정보 설정: the new template, and what was typed into removed fields leaves every record. */
@@ -111,18 +183,22 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
   };
 
   const settingsMissing = !loading && basicInfo.minimumWage === 0;
+  const showHistory = sheetMode === "history";
 
   // The guided look around: null while it is closed, else the step it is on.
   const [tour, setTour] = React.useState<number | null>(null);
   const viewBeforeTour = React.useRef<View>("sheet");
+  const modeBeforeTour = React.useRef<SheetMode>("current");
   const showTourStep = (index: number) => {
     const step = TOUR_STEPS[index];
     setView(step.view);
+    setSheetMode(step.history ? "history" : "current");
     setEntryOpen(!!step.entry);
     setTour(index);
   };
   const startTour = () => {
     viewBeforeTour.current = view;
+    modeBeforeTour.current = sheetMode;
     showTourStep(0);
   };
   const closeTour = () => {
@@ -130,6 +206,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
     setTour(null);
     setEntryOpen(false);
     setView(viewBeforeTour.current);
+    setSheetMode(modeBeforeTour.current);
   };
   // First visit: start it once the saved data is on the screen, so it points at real things.
   const tourOffered = React.useRef(false);
@@ -166,7 +243,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
             key={item.view}
             type="button"
             aria-current={view === item.view ? "page" : undefined}
-            onClick={() => setView(item.view)}
+            onClick={() => openView(item.view)}
             className={`flex h-12 items-center gap-2.5 rounded-lg px-3 text-left transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
               view === item.view ? "bg-white font-bold text-[#14301C]" : "text-[#E3EDE5] hover:bg-[#1F4429]"
             }`}
@@ -253,15 +330,10 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
           <div className="flex min-w-0 flex-1 duration-200 animate-in fade-in">
             <main className="flex min-w-0 flex-1 flex-col">
               <div className="flex flex-1 flex-col gap-4 p-4 xl:p-6">
-                <div data-tour="roster-head" className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <h1 className="text-2xl font-bold">이번 달 근무표</h1>
-                    <Hint label="근무표 설명" side="bottom">
-                      사람을 고르면 오른쪽에서 시간을 입력하고, 급여가 어떻게 나왔는지 바로 볼 수 있습니다. 한 줄에는 그 사람의
-                      두 합계, 검산 결과, 받는 금액이 나옵니다.
-                    </Hint>
-                  </div>
-                  {workers.length > 0 && (
+                {/* One row for both sides of the switch, so the title never moves. */}
+                <div data-tour="roster-head" className="flex min-h-[2.75rem] flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  {titleSwitch}
+                  {!showHistory && workers.length > 0 && (
                     <div className="flex items-center gap-2 text-sm text-[#3D4943]">
                       <span aria-hidden="true">명단에 보일 것</span>
                       <SegmentedSwitch<RosterView>
@@ -274,7 +346,16 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
                   )}
                 </div>
 
-                {settingsMissing && (
+                {showHistory && (
+                  <HistoryView
+                    workers={workers}
+                    basicInfo={basicInfo}
+                    onLoad={loadRecord}
+                    onOpenSheet={() => changeSheetMode("current")}
+                  />
+                )}
+
+                {!showHistory && settingsMissing && (
                   <div
                     role="alert"
                     className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-[#9A3412] bg-[#FFEDD5] px-4 py-3 text-[#7C2D12] duration-300 animate-in fade-in slide-in-from-top-2"
@@ -292,7 +373,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
                   </div>
                 )}
 
-                {workers.length === 0 ? (
+                {showHistory ? null : workers.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#8A968E] bg-white p-8 text-center">
                     <p className="font-semibold">아직 등록된 근로자가 없습니다.</p>
                     <p className="mt-1 text-sm text-[#3D4943]">사람을 추가하면 여기에서 근무 시간을 입력할 수 있습니다.</p>
@@ -317,11 +398,13 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
                 )}
               </div>
 
-              {workers.length > 0 && (
+              {!showHistory && workers.length > 0 && (
                 <div data-tour="summary" className="sticky bottom-16 z-20 lg:bottom-0">
                   <SummaryBar
                     workers={workers}
                     basicInfo={basicInfo}
+                    title={sheetTitle}
+                    onTitleChange={saveSheetTitle}
                     onReset={resetSchedule}
                     resultButtonRef={resultButton}
                   />
@@ -329,7 +412,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
               )}
             </main>
 
-            {worker && (
+            {!showHistory && worker && (
               // The panel's left edge: drag it, or focus it and use the arrow keys.
               <div
                 {...handleProps}
@@ -346,7 +429,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
               </div>
             )}
 
-            {worker && (
+            {!showHistory && worker && (
               <aside
                 ref={entryPanel}
                 aria-label="선택한 사람의 근무 시간"
@@ -386,7 +469,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({ onSwitchToClassic }) => {
             type="button"
             aria-current={view === item.view ? "page" : undefined}
             onClick={() => {
-              setView(item.view);
+              openView(item.view);
               setEntryOpen(false);
             }}
             className={`flex flex-col items-center justify-center gap-0.5 text-xs transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1C2321] ${

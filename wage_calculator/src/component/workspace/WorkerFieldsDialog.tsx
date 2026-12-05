@@ -4,6 +4,7 @@ import { WorkerField, WorkerFieldKind } from "../../database/component/WorkerFie
 import { MAX_FIELD_LABEL, MAX_WORKER_FIELDS, newWorkerFieldId } from "../../lib/workers";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { dialogButton } from "./workerUi";
+import { NO_AUTOFILL } from "./noAutofill";
 
 interface WorkerFieldsDialogProps {
   open: boolean;
@@ -104,10 +105,10 @@ export const WorkerFieldsDialog: React.FC<WorkerFieldsDialogProps> = ({ open, fi
                 <li key={field.id} className="flex flex-col gap-1.5 px-3 py-2.5 duration-200 animate-in fade-in">
                   <div className="flex flex-wrap items-center gap-2">
                     <input
+                      {...NO_AUTOFILL}
                       ref={(el) => (inputs.current[field.id] = el)}
                       aria-label="항목 이름"
                       aria-invalid={!!error}
-                      autoComplete="off"
                       maxLength={MAX_FIELD_LABEL}
                       placeholder={field.kind === "check" ? "예: 보건증 제출" : "예: 전화번호"}
                       value={field.label}

@@ -20,6 +20,7 @@ import { auth } from "../../database/authentication/firebaseAuthentifcation";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
 import NavigateBeforeIcon from "@mui/icons-material/NavigateBefore";
 import { KeyboardEvent } from "react";
+import { NO_AUTOFILL } from "../workspace/noAutofill";
 
 const InsertTimeButton: React.FC<InsertTimeButtonProps> = (
   props: InsertTimeButtonProps
@@ -180,6 +181,7 @@ const InsertTimeButton: React.FC<InsertTimeButtonProps> = (
                 }}
                 value={hour}
                 inputProps={{
+                  ...NO_AUTOFILL,
                   step: "1",
                 }}
                 autoComplete="off"
@@ -196,6 +198,7 @@ const InsertTimeButton: React.FC<InsertTimeButtonProps> = (
                 }}
                 value={minute}
                 inputProps={{
+                  ...NO_AUTOFILL,
                   step: "5",
                 }}
                 autoComplete="off"

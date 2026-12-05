@@ -1,11 +1,13 @@
 import * as React from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, Keyboard } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, Keyboard, RotateCcw } from "lucide-react";
 import { BasicInfo } from "../../database/component/BasicInfo";
 import { WorkerInfo } from "../../database/component/WorkerInfo";
 import {
   checkExtraHours,
   checkTotals,
   dayNightTotal,
+  EMPTY_DAY_NIGHT_HOURS,
+  EMPTY_WEEKLY_HOURS,
   extraBase,
   extraHours,
   extraPayItems,
@@ -16,6 +18,7 @@ import {
   weeklyTotal,
   withExtraBase,
   withExtraHours,
+  withoutExtraHours,
 } from "../../lib/wage";
 import { BASE_WAGE_TONE } from "./baseWageTone";
 import { Hint } from "./Hint";
@@ -160,6 +163,26 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
   // Each group of fields has air above and below it and a thin line between it and the one before.
   const group = "min-w-0 border-t border-[#DDE3DE] py-3.5";
   const groupHead = "mb-1.5 flex items-center gap-1";
+  /**
+   * The small button at the right end of a group's title: empties that group's time fields for this person.
+   * Outside the Tab order, like the ⓘ marks, so the typing run does not stop on it.
+   */
+  const groupReset = (name: string, filled: boolean, cleared: () => WorkerInfo, focusAfter: () => void) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      disabled={!filled}
+      aria-label={`${name} 지우기`}
+      title={`${name} 지우기`}
+      onClick={() => {
+        onChange(cleared());
+        focusAfter();
+      }}
+      className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#4A5650] transition-colors hover:bg-[#FFEDD5] hover:text-[#9A3412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1C2321] disabled:pointer-events-none disabled:opacity-30"
+    >
+      <RotateCcw aria-hidden="true" className="h-4 w-4" />
+    </button>
+  );
   /** A group's explanation: behind the ⓘ for the eye, always in the page for a screen reader. */
   /** `lead` is the one sentence that must not be missed; it is shown in bold above the rest. */
   const groupHelp = (id: string, label: string, text: string, lead?: string) => (
@@ -224,6 +247,12 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
             "주별 합계 설명",
             "기록지를 한 주씩 더한 시간입니다. 주휴 수당을 정하는 데 씁니다. 그 달에 없는 주는 비워 두세요."
           )}
+          {groupReset(
+            "주별 합계",
+            worker.weeklyHours.some(Boolean),
+            () => ({ ...worker, weeklyHours: [...EMPTY_WEEKLY_HOURS] }),
+            () => focusField(0)
+          )}
         </div>
         <div className="ws-fields">
           {Array.from({ length: WEEK_COUNT }, (_, week) => (
@@ -252,6 +281,12 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
             `daynight-help-${index}`,
             "낮과 야간 합계 설명",
             "같은 근무 시간을 낮과 야간으로 나눠 더한 한 달 합계입니다. 낮은 본인 시급, 야간은 최저 시급에 야간 배율로 계산합니다. 이 두 칸은 시간이 세 자리입니다."
+          )}
+          {groupReset(
+            "낮과 야간 합계",
+            worker.dayNightHours.some(Boolean),
+            () => ({ ...worker, dayNightHours: [...EMPTY_DAY_NIGHT_HOURS] }),
+            () => focusField(DAY)
           )}
         </div>
         <div className="ws-daynight">
@@ -299,6 +334,13 @@ export const WorkerEntryPanel: React.FC<WorkerEntryPanelProps> = ({
             "추가 수당 합계 설명",
             "주별 합계에 이미 들어 있는 시간 중에서 공휴일처럼 추가 수당이 붙는 시간만 한 달 합계로 다시 적습니다. 그래서 배율을 통째로 곱하지 않고 추가분만 더합니다. ×1.5라면 0.5배입니다. 없으면 비워 두고, 기준 시급은 칸 아래에서 고릅니다.",
             "더 일한 시간이 아닙니다."
+          )}
+          {/* The hours only: which hourly wage this person is paid on is a standing choice, as with 초기화. */}
+          {groupReset(
+            "추가 수당 합계",
+            extraItems.some((item) => !!extraHours(worker, item)),
+            () => withoutExtraHours(worker),
+            () => extraRefs.current[0]?.focus()
           )}
         </div>
         <div className="ws-extras">

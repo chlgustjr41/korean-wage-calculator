@@ -23,6 +23,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { BASE_WAGE_LABEL, BASE_WAGE_TONE } from "./baseWageTone";
 import { SegmentedSwitch } from "./SegmentedSwitch";
+import { NO_AUTOFILL } from "./noAutofill";
 
 /** As many kinds as stay readable in the entry panel. */
 export const MAX_EXTRA_PAY_ITEMS = 6;
@@ -221,8 +222,8 @@ export const ExtraPaySettings: React.FC<ExtraPaySettingsProps> = ({
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               이름
               <input
+                {...NO_AUTOFILL}
                 autoFocus={!builtIn}
-                autoComplete="off"
                 maxLength={MAX_NAME_LENGTH}
                 placeholder="예: 연장"
                 disabled={builtIn}
@@ -242,13 +243,13 @@ export const ExtraPaySettings: React.FC<ExtraPaySettingsProps> = ({
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               배율 (배)
               <input
+                {...NO_AUTOFILL}
                 autoFocus={builtIn}
                 type="number"
                 inputMode="decimal"
                 step={RATE_STEP}
                 min={1 + RATE_STEP}
                 max={MAX_RATE}
-                autoComplete="off"
                 aria-invalid={tried && !!rateError}
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
